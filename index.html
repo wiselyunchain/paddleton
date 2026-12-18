@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#121315">
+<meta name="description" content="Paddleton is a pixel arcade hub with Dig Breaker (carve craters, catch power-ups, 50 levels) and Snake, with a leaderboard for each game and one for all games.">
+<title>Paddleton</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<style>body{height:100dvh;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}</style>
+</head>
+<body class="nohud">
+<div id="hub" class="view"></div>
+
+<div id="dig" class="view" hidden>
+<header id="hud">
+  <button id="btnMenu" aria-label="Pause menu">☰</button>
+  <div class="lvl">
+    <div id="lvName">–</div>
+    <div class="bar"><i id="barFill"></i><b id="barTick"></b></div>
+  </div>
+  <div class="stat"><span id="ballN">1</span><small>balls</small></div>
+  <div id="lives" aria-label="Lives"></div>
+  <button id="btnPause" aria-label="Pause">❚❚</button>
+  <button id="btnSound" aria-label="Sound on or off">♪</button>
+</header>
+<main id="stage">
+  <canvas id="cv"></canvas>
+  <div id="ov" class="ov" hidden></div>
+  <div id="toast" hidden></div>
+</main>
+</div>
+
+<div id="snake" class="view" hidden>
+<header class="shud">
+  <button id="sMenu" aria-label="Pause menu">☰</button>
+  <div class="sinfo"><span><i id="sLab1">SCORE</i> <b id="sScore">0</b></span><span><i id="sLab2">BEST</i> <b id="sBest">0</b></span></div>
+  <button id="sSound" aria-label="Sound on or off">♪</button>
+</header>
+<main id="sstage">
+  <canvas id="scv"></canvas>
+  <div id="sov" class="ov" hidden></div>
+</main>
+<div id="dpad">
+  <button data-d="0,-1" aria-label="Up">▲</button>
+  <button data-d="-1,0" aria-label="Left">◀</button>
+  <button data-d="0,1" aria-label="Down">▼</button>
+  <button data-d="1,0" aria-label="Right">▶</button>
+</div>
+</div>
+
+<script src="js/shared.js"></script>
+<script src="games/dig/config.js"></script>
+<script src="games/dig/themes.js"></script>
+<script src="games/dig/levels.js"></script>
+<script src="games/dig/game.js"></script>
+<script src="games/snake/levels.js"></script>
+<script src="games/snake/snake.js"></script>
+<script src="js/hub.js"></script>
+</body>
+</html>
