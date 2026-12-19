@@ -68,7 +68,10 @@ games/dig/            Dig Breaker (config, themes, 50 levels, engine)
 games/snake/levels.js  Snake: 20 levels (obstacles, gates)
 games/snake/snake.js  Snake engine and menus
 api/scores.js         leaderboards (Upstash Redis): dig, snake and all games
-api/telegram.js       bot webhook (/start reply)
+api/telegram.js       bot webhook (/start reply, saves users)
+api/broadcast.js      sends a message to saved users (admin only)
+api/_lib.js           shared helpers for the bot functions
+admin.html            the /admin page for broadcasts
 ```
 
 ## How it works
@@ -78,3 +81,12 @@ The game opens on the hub: a card for each game and the main leaderboard (Dig Br
 To add a game later: make a folder under `games/`, add a card in `js/hub.js`, add a `<div id="yourgame" class="view" hidden>` in `index.html`, and register it with `Paddle.views.yourgame`. Add its score rules in `api/scores.js`.
 
 Redeploy after any change: upload the whole folder, including `api/`, to the GitHub repo. No new Vercel settings are needed.
+
+## Messaging your players (broadcast)
+
+The bot remembers everyone who starts it or plays inside Telegram (Redis set `tgusers`). To message them:
+
+1. In Vercel, add an environment variable `ADMIN_SECRET` with a long random password (letters and numbers only), then redeploy.
+2. Open `https://YOUR-SITE.vercel.app/admin`, enter the password, write the message, send a test to yourself (send `/id` to the bot to get your Telegram ID), then press Send to everyone.
+
+People who block the bot are removed from the list automatically. Only message people who would want it.

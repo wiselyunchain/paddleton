@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#121315">
+<title>Paddleton admin</title>
+<style>
+:root{--bg:#121315;--panel:#1b1d20;--panel2:#25282c;--line:#34383d;--ink:#eef0f2;--mute:#9aa1a8;--accent:#ff9a3c;--good:#5fd38d;--bad:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;padding:20px 16px 60px}
+main{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:20px;margin:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:12px}
+label{font-size:13px;color:var(--mute)}
+input[type=password],input[type=text],textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--ink);padding:11px 12px;font:inherit}
+textarea{min-height:140px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px}
+button{font:inherit;border:0;border-radius:6px;padding:12px 16px;cursor:pointer;background:var(--accent);color:#1a0a06;font-weight:700}
+button.alt{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:13px;color:var(--mute)}
+.bubble{background:var(--panel2);border-radius:12px;padding:12px 14px;white-space:pre-wrap;word-break:break-word}
+.bubble .btn{margin-top:10px;background:var(--bg);border-radius:8px;padding:9px;text-align:center;font-weight:600;color:#6cb6ff}
+.bar{height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--good);transition:width .2s}
+.ok{color:var(--good)}.err{color:var(--bad)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Paddleton admin</h1>
+
+  <section class="card" id="lock">
+    <label for="pw">Admin password (the ADMIN_SECRET you set in Vercel)</label>
+    <input id="pw" type="password" autocomplete="current-password">
+    <div class="row"><button id="unlock">Unlock</button></div>
+    <p class="note err" id="lockMsg" hidden></p>
+  </section>
+
+  <section id="panel" hidden style="display:flex;flex-direction:column;gap:18px">
+    <div class="card">
+      <p class="note" id="count"></p>
+      <label for="msg">Message <span id="len" class="note">0 / 4000</span></label>
+      <textarea id="msg" maxlength="4000" placeholder="Write your message. Plain text works best."></textarea>
+      <label class="chk"><input id="play" type="checkbox" checked> Add a "Play Paddleton" button</label>
+      <label class="chk"><input id="silent" type="checkbox"> Send silently (no sound)</label>
+    </div>
+
+    <div class="card">
+      <label>Preview</label>
+      <div class="bubble"><span id="pv">Your message will look like this.</span><div class="btn" id="pvBtn">Play Paddleton</div></div>
+    </div>
+
+    <div class="card">
+      <label for="to">Send a test to yourself first. Your Telegram ID (send /id to the bot to get it)</label>
+      <input id="to" type="text" inputmode="numeric" placeholder="e.g. 123456789">
+      <div class="row"><button class="alt" id="test">Send test to me</button></div>
+      <p class="note" id="testMsg"></p>
+    </div>
+
+    <div class="card">
+      <div class="row"><button id="all">Send to everyone</button><button class="alt" id="stop" hidden>Stop</button></div>
+      <div class="bar" id="barWrap" hidden><i id="bar"></i></div>
+      <p class="note" id="prog"></p>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+let pw = '', stopFlag = false, busy = false;
+const post = body => fetch('/api/broadcast', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-secret': pw }, body: JSON.stringify(body) })
+  .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Request failed (' + r.status + ')'); return j; });
+const payload = () => ({ text: $('msg').value, button: $('play').checked ? 'play' : '', silent: $('silent').checked });
+
+function preview() { $('len').textContent = $('msg').value.length + ' / 4000'; $('pv').textContent = $('msg').value || 'Your message will look like this.'; $('pvBtn').hidden = !$('play').checked; }
+['msg', 'play'].forEach(i => $(i).addEventListener('input', preview)); preview();
+try { $('to').value = localStorage.getItem('paddleton.admin.to') || ''; } catch (e) {}
+
+async function refreshCount() { const r = await post({ action: 'count' }); $('count').textContent = r.users + (r.users === 1 ? ' person' : ' people') + ' can be messaged.'; return r.users; }
+async function unlock() {
+  pw = $('pw').value; $('lockMsg').hidden = true; $('unlock').disabled = true;
+  try { await refreshCount(); $('lock').hidden = true; $('panel').hidden = false; }
+  catch (e) { $('lockMsg').textContent = e.message; $('lockMsg').hidden = false; }
+  $('unlock').disabled = false;
+}
+$('unlock').onclick = unlock; $('pw').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
+
+$('test').onclick = async () => {
+  $('testMsg').className = 'note'; $('testMsg').textContent = 'Sending…';
+  try { localStorage.setItem('paddleton.admin.to', $('to').value.trim()); } catch (e) {}
+  try { const r = await post(Object.assign({ action: 'test', to: $('to').value }, payload())); $('testMsg').className = 'note ' + (r.result === 'sent' ? 'ok' : 'err'); $('testMsg').textContent = r.result === 'sent' ? 'Sent. Check your Telegram.' : 'Could not deliver (' + r.result + '). Make sure you have started the bot.'; }
+  catch (e) { $('testMsg').className = 'note err'; $('testMsg').textContent = e.message; }
+};
+
+$('all').onclick = async () => {
+  if (busy) return; if (!$('msg').value.trim()) { $('prog').className = 'note err'; $('prog').textContent = 'Write a message first.'; return; }
+  let ids; try { ids = (await post({ action: 'ids' })).ids; } catch (e) { $('prog').className = 'note err'; $('prog').textContent = e.message; return; }
+  if (!ids.length) { $('prog').className = 'note err'; $('prog').textContent = 'Nobody to send to yet.'; return; }
+  if (!confirm('Send this message to ' + ids.length + (ids.length === 1 ? ' person' : ' people') + '? This cannot be undone.')) return;
+  busy = true; stopFlag = false; $('all').disabled = true; $('stop').hidden = false; $('barWrap').hidden = false; $('prog').className = 'note';
+  const t = { sent: 0, gone: 0, failed: 0 }; let done = 0;
+  try {
+    for (let i = 0; i < ids.length && !stopFlag; i += 150) {
+      const chunk = ids.slice(i, i + 150);
+      const r = await post(Object.assign({ action: 'send', ids: chunk }, payload()));
+      t.sent += r.sent; t.gone += r.gone; t.failed += r.failed; done += chunk.length;
+      $('bar').style.width = Math.round(done / ids.length * 100) + '%'; $('prog').textContent = done + ' of ' + ids.length + ' processed…';
+    }
+    $('prog').className = 'note ' + (t.failed ? 'err' : 'ok');
+    $('prog').textContent = (stopFlag ? 'Stopped. ' : 'Done. ') + t.sent + ' delivered, ' + t.gone + ' had blocked the bot (removed from the list), ' + t.failed + ' failed.';
+  } catch (e) { $('prog').className = 'note err'; $('prog').textContent = e.message + ' (' + t.sent + ' delivered so far.)'; }
+  busy = false; $('all').disabled = false; $('stop').hidden = true; refreshCount().catch(() => {});
+};
+$('stop').onclick = () => { stopFlag = true; };
+})();
+</script>
+</body>
+</html>

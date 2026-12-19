@@ -61,6 +61,7 @@ module.exports = async (req, res) => {
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
       const who = identify(req, body); if (!who) return res.status(401).json({ error: 'unknown player' });
       const game = body.game === 'snake' ? 'snake' : 'dig';
+      if (who.id.startsWith('tg:')) await redis([['SADD', 'tgusers', who.id.slice(3)]]).catch(() => {});   // remember them so the bot can message them
       const name = who.id.startsWith('tg:') ? who.name : (cleanName(body.name) || who.name);
       const secs = Number(body.secs);
       if (game === 'snake') {
@@ -120,7 +121,7 @@ module.exports = async (req, res) => {
       const top = ids.map((id, i) => ({ rank: i + 1, name: names[i] || 'Player', score: Number(flat[i * 2 + 1]), me: !!who && id === who.id }));
       let me = null;
       if (who) {
-        const [rank, sc] = await redis([['ZREVRANK', key, who.id], ['ZSCORE', key, who.id]]);
+        const [rank, sc] = await redis([['ZREVRANK', key, who.id], ['ZSCORE', key, who.id], ...(who.id.startsWith('tg:') ? [['SADD', 'tgusers', who.id.slice(3)]] : [])]);
         if (rank !== null) me = { rank: rank + 1, score: Number(sc) };
       }
       return res.status(200).json({ top, me });
