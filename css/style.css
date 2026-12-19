@@ -139,3 +139,7 @@ h2{font-family:var(--font-d);font-size:15px;line-height:1.4;margin:0}
 .lvb.done small{color:var(--good)}
 .lvb.locked{opacity:.4;cursor:not-allowed}
 .lvb:active{background:var(--panel-2)}
+.lb div.empty{opacity:.35}
+.lb div.empty span{color:var(--mute)}
+.game[aria-pressed="true"]{border-color:var(--accent);background:var(--panel-2)}
+.sinfo span[hidden]{display:none}

@@ -4,10 +4,11 @@
 'use strict';
 const SL = SnakeLevels, COLS = SL.COLS, ROWS = SL.ROWS, CELL = 18, W = COLS * CELL, H = ROWS * CELL, NLV = SL.list.length;
 const SPEEDS = {
-  slow:   { name: 'Slow',   ms: 230, mult: 1 },
+  slow:   { name: 'Easy',   ms: 230, mult: 1 },
   normal: { name: 'Normal', ms: 180, mult: 1.25 },
-  fast:   { name: 'Fast',   ms: 135, mult: 1.5 },
+  fast:   { name: 'Hard',   ms: 135, mult: 1.5 },
 };
+const DIFF = { slow: 1.25, normal: 1, fast: 0.8 };   // level speed factor: Easy is slower, Hard is faster
 const MIN_MS = 85, STEP_MS = 3, BONUS_LIFE = 7000;   // the snake speeds up 3 ms every 5 bites, never faster than 85 ms; a bonus star lasts 7 s
 const KEY = 'paddleton.snake.v1';
 const pts = (bites, sp) => Math.round(bites * 100 * SPEEDS[sp].mult);   // the server uses the same formula
@@ -16,7 +17,7 @@ const cv = document.getElementById('scv'), ctx = cv.getContext('2d');
 const WALL = 8, CW = W + 2 * WALL, CH = H + 2 * WALL;   // the arena wall is drawn in a thick border around the playfield
 cv.width = CW; cv.height = CH;
 const stage = document.getElementById('sstage'), ov = document.getElementById('sov');
-const elScore = document.getElementById('sScore'), elBest = document.getElementById('sBest'), lab1 = document.getElementById('sLab1'), lab2 = document.getElementById('sLab2');
+const elScore = document.getElementById('sScore'), elBest = document.getElementById('sBest'), lab1 = document.getElementById('sLab1'), lab2 = document.getElementById('sLab2'), span3 = document.getElementById('sSpan3'), elB3 = document.getElementById('sB3');
 const P = Paddle, esc = P.esc;
 
 let speed = 'normal', best = { slow: 0, normal: 0, fast: 0 }, lvBest = {};   // endless best per speed, level best points
@@ -61,11 +62,12 @@ function newRun(m, i) {
   dir = { x: 1, y: 0 }; queue = []; food = null; bonus = null; bites = 0; acc = 0; elapsed = 0; dead = false; flash = 0;
   food = freeCell(); state = 'ready'; hud();
 }
-const baseMs = () => mode === 'level' ? cfg.ms : SPEEDS[speed].ms;
+const baseMs = () => mode === 'level' ? Math.round(cfg.ms * DIFF[speed]) : SPEEDS[speed].ms;
 const tickMs = () => Math.max(MIN_MS, baseMs() - Math.floor(bites / 5) * STEP_MS);
 const score = () => pts(bites, speed);
 function hud() {
-  if (mode === 'level') { lab1.textContent = 'LEVEL'; lab2.textContent = 'BITES'; elScore.textContent = lv + 1; elBest.textContent = Math.min(bites, cfg.goal) + '/' + cfg.goal; }
+  span3.hidden = mode !== 'level';
+  if (mode === 'level') { lab1.textContent = 'LEVEL'; lab2.textContent = 'BITES'; elScore.textContent = lv + 1; elBest.textContent = Math.min(bites, cfg.goal) + '/' + cfg.goal; elB3.textContent = (lvBest[lv] || 0).toLocaleString(); }
   else { lab1.textContent = 'SCORE'; lab2.textContent = 'BEST'; elScore.textContent = score().toLocaleString(); elBest.textContent = Math.max(best[speed], 0).toLocaleString(); }
 }
 
@@ -116,9 +118,9 @@ function die() {
 }
 function win() {
   state = 'over'; const secs = finish(); blip(520, .5, 'square', .05, 520);
-  const p = SL.points(lv, secs), fresh = p > (lvBest[lv] || 0); if (fresh) { lvBest[lv] = p; save(); }
+  const p = Math.round(SL.points(lv, secs) * SPEEDS[speed].mult), fresh = p > (lvBest[lv] || 0); if (fresh) { lvBest[lv] = p; save(); }
   const res = { kind: 'win', p, fresh, bites, secs, lv, status: 'sending' };
-  lastRes = res; post(res, { mode: 'level', level: lv, secs });
+  lastRes = res; post(res, { mode: 'level', level: lv, secs, speed });
   setTimeout(() => showWin(res), 700);
 }
 function post(res, body) {
@@ -172,26 +174,32 @@ function draw() {
 /* ---------- screens ---------- */
 function showOv(html) { ov.innerHTML = html; ov.hidden = false; ov.scrollTop = 0; }
 function hideOv() { ov.hidden = true; ov.innerHTML = ''; }
-function chips() {
-  return '<div><p class="lab">Endless speed</p><div class="chips">' + Object.keys(SPEEDS).map(k =>
-    `<button class="chip" data-act="speed" data-k="${k}" aria-pressed="${speed === k}">${SPEEDS[k].name} · ×${SPEEDS[k].mult}</button>`).join('') + '</div></div>';
+const DIFF_INFO = { slow: 'A slower snake. Points ×1.', normal: 'The standard speed. Points ×1.25.', fast: 'A faster snake. Points ×1.5.' };
+function showDifficulty() {
+  screen = showDifficulty;
+  showOv(`<div class="card"><h2>Difficulty</h2><p class="sub">Harder settings score more points. It applies to every level.</p><div class="menu">`
+    + Object.keys(SPEEDS).map(k => `<button class="game" data-act="speed" data-k="${k}" aria-pressed="${speed === k}"><b>${SPEEDS[k].name}</b><span>${DIFF_INFO[k]}</span><em>${speed === k ? 'Selected' : ''}</em></button>`).join('')
+    + `</div><div class="row"><button class="btn alt" data-act="back">Back</button></div></div>`);
 }
+const kfmt = n => n >= 10000 ? Math.round(n / 1000) + 'k' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
+const totalPts = () => Object.values(lvBest).reduce((a, v) => a + Number(v || 0), 0);
 function showHome() {
   state = 'menu'; stack = []; screen = showHome; mode = 'endless'; cfg = SL.endless; hud();
   const n = clearedN(), b = bestAll();
   showOv(`<div class="card home">
-    <div class="brand"><h1>SN<em>AKE</em></h1><p class="sub">${NLV} levels with walls and wrap-around gates, or the classic endless run.</p></div>
+    <div class="brand"><h1>SN<em>AKE</em></h1><p class="sub">${NLV} levels with walls and wrap-around gates.</p></div>
     <div class="menu">
       <button class="btn xl" data-act="cont">${n ? (n >= NLV ? 'Replay levels' : 'Continue · Level ' + (nextLevel() + 1)) : 'Play levels'}</button>
       <div class="grid2">
         <button class="btn alt" data-act="levels">Levels</button>
+        <button class="btn alt" data-act="difficulty">Difficulty: ${SPEEDS[speed].name}</button>
         <button class="btn alt" data-act="board">Leaderboard</button>
         <button class="btn alt" data-act="how">How to play</button>
         <button class="btn alt" data-act="sound">Sound: ${P.isMuted() ? 'Off' : 'On'}</button>
+        <button class="btn alt" data-act="hub">Main menu</button>
       </div>
-      <button class="btn alt" data-act="hub">← All games</button>
     </div>
-    <p class="sub center">${n ? n + ' of ' + NLV + ' levels cleared' : 'Swipe, use the arrows or the pad to steer.'}</p>
+    <p class="sub center">${n ? n + ' of ' + NLV + ' levels cleared · Your best: ' + totalPts().toLocaleString() + ' pts' : 'Swipe, use the arrows or the pad to steer.'}</p>
   </div>`);
 }
 function showLevels() {
@@ -201,7 +209,7 @@ function showLevels() {
     h += `<div><p class="lab">${wi + 1}. ${w}</p><div class="lvgrid">`;
     for (let i = wi * 5; i < wi * 5 + 5; i++) {
       const open = unlocked(i), done = lvBest[i] > 0;
-      h += `<button class="lvb${open ? '' : ' locked'}${done ? ' done' : ''}" ${open ? '' : 'disabled'} data-act="level" data-i="${i}">${open ? i + 1 : '🔒'}<small>${done ? '✓' : open ? SL.list[i].goal : ''}</small></button>`;
+      h += `<button class="lvb${open ? '' : ' locked'}${done ? ' done' : ''}" ${open ? '' : 'disabled'} data-act="level" data-i="${i}">${open ? i + 1 : '🔒'}<small>${done ? '✓ ' + kfmt(lvBest[i]) : open ? SL.list[i].goal : ''}</small></button>`;
     }
     h += '</div></div>';
   });
@@ -212,6 +220,7 @@ function showHow() {
   showOv(`<div class="card"><h2>How to play</h2>
     <p class="sub">Steer with a swipe, the arrow pad or the arrow keys. Eat squares to grow. Walls, blocks and your own tail end the run.</p>
     <p class="sub"><b>Gates:</b> gaps in the thick arena wall. Go in at one side and you come out on the opposite side. Everywhere else the wall is deadly.</p>
+    <p class="sub"><b>Difficulty:</b> Easy is a slower snake, Hard is a faster one. Harder settings score more: ×1 on Easy, ×1.25 on Normal and ×1.5 on Hard.</p>
     <p class="sub"><b>Levels:</b> eat the goal number of bites to clear a level. Later levels have more blocks, narrower gates and a faster snake. A bonus star appears every 5 bites and is worth 3 bites.</p>
     <div class="row"><button class="btn alt" data-act="back">Back</button></div></div>`);
 }
@@ -228,7 +237,7 @@ function showPause() {
     <button class="btn xl" data-act="resume">Resume</button>
     <div class="grid2"><button class="btn alt" data-act="restart">Restart</button><button class="btn alt" data-act="sound">Sound: ${P.isMuted() ? 'Off' : 'On'}</button>
     <button class="btn alt" data-act="levels">Levels</button><button class="btn alt" data-act="menu">Snake menu</button></div>
-    <button class="btn alt" data-act="hub">← All games</button></div></div>`);
+    <button class="btn alt" data-act="hub">← Main menu</button></div></div>`);
 }
 function paint(r) {
   const el = document.getElementById('sRank'); if (!el || r !== lastRes) return;
@@ -243,7 +252,7 @@ function showOver(r) {
     <p class="sub" id="sRank"></p><div id="sMini"></div>
     <div class="menu"><button class="btn xl" data-act="restart">Play again</button>
       <div class="grid2"><button class="btn alt" data-act="share">Share</button><button class="btn alt" data-act="board">Leaderboard</button>
-      <button class="btn alt" data-act="menu">Snake menu</button><button class="btn alt" data-act="hub">All games</button></div></div></div>`);
+      <button class="btn alt" data-act="menu">Snake menu</button><button class="btn alt" data-act="hub">Main menu</button></div></div></div>`);
   paint(r);
 }
 function showFail(r) {
@@ -251,18 +260,20 @@ function showFail(r) {
   showOv(`<div class="card"><h2>Crashed</h2>
     <p class="sub">Level ${lv + 1}, ${cfg.name}: ${r.bites} of ${cfg.goal} bites. Gates let you slip through to the other side. Use them to dodge the blocks.</p>
     <div class="menu"><button class="btn xl" data-act="restart">Try again</button>
-      <div class="grid2"><button class="btn alt" data-act="levels">Levels</button><button class="btn alt" data-act="menu">Snake menu</button></div></div></div>`);
+      <div class="grid2"><button class="btn alt" data-act="levels">Levels</button><button class="btn alt" data-act="menu">Snake menu</button></div>
+      <button class="btn alt" data-act="hub">← Main menu</button></div></div>`);
 }
 function showWin(r) {
   screen = () => showWin(r);
   const more = lv + 1 < NLV;
   showOv(`<div class="card"><h2>${more ? 'Level clear' : 'Every level cleared'}</h2>
     <div class="big" style="letter-spacing:0">${r.p.toLocaleString()}</div>
-    <p class="sub">Level ${lv + 1}, ${cfg.name}: ${cfg.goal} bites in ${r.secs}s. ${r.fresh ? '<b>New best for this level!</b>' : 'Best: ' + (lvBest[lv] || 0).toLocaleString()}</p>
+    <p class="sub">Level ${lv + 1}, ${cfg.name} on ${SPEEDS[speed].name}: ${cfg.goal} bites in ${r.secs}s. ${r.fresh ? '<b>New best for this level!</b>' : 'Best: ' + (lvBest[lv] || 0).toLocaleString()}</p>
     <p class="sub" id="sRank"></p><div id="sMini"></div>
     <div class="menu">${more ? '<button class="btn xl" data-act="next">Next level</button>' : ''}
       <div class="grid2"><button class="btn alt" data-act="restart">Replay</button><button class="btn alt" data-act="share">Share</button>
-      <button class="btn alt" data-act="board">Leaderboard</button><button class="btn alt" data-act="levels">Levels</button></div></div></div>`);
+      <button class="btn alt" data-act="board">Leaderboard</button><button class="btn alt" data-act="levels">Levels</button>
+      <button class="btn alt" data-act="menu">Snake menu</button><button class="btn alt" data-act="hub">Main menu</button></div></div></div>`);
   paint(r);
 }
 function startLevel(i) { hideOv(); newRun('level', i); }
@@ -276,7 +287,8 @@ ov.addEventListener('click', e => {
     case 'endless': hideOv(); newRun('endless'); break;
     case 'restart': hideOv(); newRun(mode, lv); break;
     case 'levels': go(showLevels); break;
-    case 'speed': speed = b.dataset.k; save(); showHome(); break;
+    case 'difficulty': go(showDifficulty); break;
+    case 'speed': speed = b.dataset.k; save(); showDifficulty(); break;
     case 'board': go(showBoard); break;
     case 'how': go(showHow); break;
     case 'share': P.share(!lastRes ? 'Play Snake and more on Paddleton!' : lastRes.kind === 'win' ? `I cleared level ${lastRes.lv + 1} of Snake on Paddleton with ${lastRes.p.toLocaleString()} points. Can you beat me?` : lastRes.kind === 'endless' && lastRes.bites ? `I scored ${lastRes.p.toLocaleString()} points in Snake on Paddleton. Can you beat me?` : 'Play Snake and more on Paddleton!'); break;
@@ -335,6 +347,15 @@ function frame(t) {
 }
 requestAnimationFrame(frame);
 newRun('endless'); state = 'menu'; renderSnd();
-P.views.snake = { enter() { fit(); renderSnd(); newRun('endless'); state = 'menu'; showHome(); }, leave() { state = 'menu'; } };
+// If this device forgot the player's scores (cleared storage, new phone), the server still has them.
+function restore() {
+  P.fetchBests('snake').then(b => {
+    let ch = false;
+    for (const k of Object.keys(b)) if (k[0] === 'L') { const i = +k.slice(1); if (i >= 0 && i < NLV && b[k] > (lvBest[i] || 0)) { lvBest[i] = b[k]; ch = true; } }
+    if (ch) { save(); hud(); if (state === 'menu' && screen === showHome) showHome(); }
+  }).catch(() => {});
+}
+restore();
+P.views.snake = { enter() { fit(); renderSnd(); newRun('endless'); state = 'menu'; showHome(); restore(); }, leave() { state = 'menu'; } };
 window.__snake = { startLevel, get cfg() { return cfg; }, get lv() { return lv; }, get mode() { return mode; }, get state() { return state; }, get bites() { return bites; }, get len() { return snake.length; }, turn, step, setFood: (x, y) => { food = { x, y }; }, get head() { return snake[0]; }, get speed() { return speed; }, tickMs };
 })();

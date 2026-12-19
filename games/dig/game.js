@@ -237,8 +237,7 @@ function showBoard(){
     <div id="lbBody"><p class="sub">Loading…</p></div>
     <p class="sub">Your total on this device: <b>${totalScore().toLocaleString()}</b> pts</p>
     <div class="row"><button class="btn alt" data-act="back">Back</button></div></div>`);
-  api('GET').then(res=>{ const b=document.getElementById('lbBody'); if(b) b.innerHTML=boardRows(res.top,true)+(res.me&&!res.top.some(e=>e.me)?`<p class="sub">Your rank: #${res.me.rank} with ${res.me.score.toLocaleString()} pts</p>`:''); })
-   .catch(()=>{ const b=document.getElementById('lbBody'); if(b) b.innerHTML='<p class="sub">The leaderboard needs the deployed version of Paddleton. Your scores are still saved on this device.</p>'; });
+  Paddle.loadBoard(document.getElementById('lbBody'),'dig',{empty:'No scores yet. Clear a level to be first.'});
 }
 
 /* ---------- update ---------- */
@@ -406,7 +405,7 @@ function showHome(){
         <button class="btn alt" data-act="style">Style</button>
         <button class="btn alt" data-act="how">How to play</button>
       </div>
-      <button class="btn alt" data-act="hub">← All games</button>
+      <button class="btn alt" data-act="hub">← Main menu</button>
     </div>
     <p class="sub center">${returning ? n+' of '+LEVELS.length+' levels cleared · '+totalScore().toLocaleString()+' pts' : 'Drag to move the paddle. Tap to launch the ball.'}</p>
   </div>`);
@@ -461,8 +460,9 @@ function showPauseKeep(){
       <button class="btn alt" data-act="worlds">Levels</button>
       <button class="btn alt" data-act="sound">Sound: ${muted?'Off':'On'}</button>
       <button class="btn alt" data-act="style">Style</button>
-      <button class="btn alt" data-act="home">Main menu</button>
-    </div></div></div>`);
+      <button class="btn alt" data-act="home">Dig menu</button>
+    </div>
+      <button class="btn alt" data-act="hub">← Main menu</button></div></div>`);
 }
 function showWin(stars,pts,secs){
   screen=()=>showWin(stars,pts,secs);
@@ -472,7 +472,8 @@ function showWin(stars,pts,secs){
     <p class="sub" id="rankLine"></p>
     <div id="miniBoard"></div>
     <div class="menu">${next?'<button class="btn xl" data-act="next">Next level</button>':''}
-      <div class="grid2"><button class="btn alt" data-act="restart">Replay</button><button class="btn alt" data-act="share">Share</button><button class="btn alt" data-act="board">Leaderboard</button><button class="btn alt" data-act="worlds">Levels</button><button class="btn alt" data-act="home">Main menu</button></div></div></div>`);
+      <div class="grid2"><button class="btn alt" data-act="restart">Replay</button><button class="btn alt" data-act="share">Share</button><button class="btn alt" data-act="board">Leaderboard</button><button class="btn alt" data-act="worlds">Levels</button><button class="btn alt" data-act="home">Dig menu</button></div>
+      <button class="btn alt" data-act="hub">← Main menu</button></div></div>`);
   paintRank();
 }
 function showLose(){
@@ -480,7 +481,8 @@ function showLose(){
   showOv(`<div class="card"><h2>Out of balls</h2>
     <p class="sub">You dug ${Math.round(cleared/total*100)}% of the ${Math.round(L.target*100)}% needed. Catch the ×3 orbs to snowball.</p>
     <div class="menu"><button class="btn xl" data-act="restart">Try again</button>
-      <div class="grid2"><button class="btn alt" data-act="worlds">Levels</button><button class="btn alt" data-act="home">Main menu</button></div></div></div>`);
+      <div class="grid2"><button class="btn alt" data-act="worlds">Levels</button><button class="btn alt" data-act="home">Dig menu</button></div>
+      <button class="btn alt" data-act="hub">← Main menu</button></div></div>`);
 }
 ov.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]'); if(!b||b.disabled) return;
@@ -555,7 +557,15 @@ else if (/tgWebApp/.test(location.hash)) {
 
 /* ---------- boot: always open on the main menu ---------- */
 renderSnd(); renderLives(); showBackdrop(); showHome();
-Paddle.views.dig = { enter(){ muted=Paddle.isMuted(); renderSnd(); goHome(); fit(); }, leave(){ stopMusic(); state='home'; gameOn=false; } };
+// If this device forgot the player's progress (cleared storage, new phone), the server still has their best score per level.
+function restore(){
+  Paddle.fetchBests('dig').then(b=>{
+    let ch=false;
+    for(const k of Object.keys(b)){ const i=+k; if(i>=0&&i<LEVELS.length&&b[k]>(scores[i]||0)){ scores[i]=b[k]; if(!(progress[i]>0)) progress[i]=1; ch=true; } }
+    if(ch){ save(); if(state==='home'&&screen===showHome) showHome(); }
+  }).catch(()=>{});
+}
+Paddle.views.dig = { enter(){ muted=Paddle.isMuted(); renderSnd(); goHome(); fit(); restore(); }, leave(){ stopMusic(); state='home'; gameOn=false; } };
 requestAnimationFrame(frame);
 window.__dig = { get state(){return state;}, get balls(){return balls.length;}, get pct(){return cleared/total;}, get total(){return total;}, get lives(){return lives;}, get level(){return levelIdx;},
   get bx(){let m=null;for(const b of balls){if(b.vy>0&&(!m||b.y>m.y))m=b;}return m?m.x:null;},

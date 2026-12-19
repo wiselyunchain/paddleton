@@ -9,7 +9,7 @@ const BOT_TOKEN = process.env.BOT_TOKEN || '';
 const LEVELS = 50;
 const SNAKE_MULT = { slow: 1, normal: 1.25, fast: 1.5 };   // points per bite scale with the speed the player chose
 const SNAKE_LEVELS = 20;   // Snake levels: goal is 10 + level bites
-const snakeLevelScore = (i, secs) => Math.round(1000 + 200 * i + Math.max(0, 100 - secs) * 10);
+const snakeLevelScore = (i, secs, speed) => Math.round((1000 + 200 * i + Math.max(0, 100 - secs) * 10) * SNAKE_MULT[speed]);
 const snakeScore = (bites, speed) => Math.round(bites * 100 * SNAKE_MULT[speed]);
 
 async function redis(cmds) {
@@ -66,10 +66,10 @@ module.exports = async (req, res) => {
       if (game === 'snake') {
         let field, pts;
         if (body.mode === 'level') {
-          const level = Number(body.level);
+          const level = Number(body.level), lspeed = SNAKE_MULT[body.speed] ? String(body.speed) : 'slow';   // older versions sent no difficulty
           if (!Number.isInteger(level) || level < 0 || level >= SNAKE_LEVELS) return res.status(400).json({ error: 'bad level' });
           if (!Number.isFinite(secs) || secs < (10 + level) * 0.2 || secs > 7200) return res.status(400).json({ error: 'bad time' });
-          field = 'L' + level; pts = snakeLevelScore(level, Math.round(secs));
+          field = 'L' + level; pts = snakeLevelScore(level, Math.round(secs), lspeed);
         } else {
           const bites = Number(body.bites), speed = String(body.speed);
           if (!SNAKE_MULT[speed]) return res.status(400).json({ error: 'bad speed' });
@@ -102,12 +102,19 @@ module.exports = async (req, res) => {
     }
     if (req.method === 'GET') {
       const who = identify(req, null);
-      let g = req.query && req.query.game;
-      if (!g) { try { g = new URL(req.url, 'http://x').searchParams.get('game'); } catch (e) {} }
+      let g = req.query && req.query.game, wantBests = req.query && req.query.bests;
+      if (!g || !wantBests) { try { const sp = new URL(req.url, 'http://x').searchParams; g = g || sp.get('game'); wantBests = wantBests || sp.get('bests'); } catch (e) {} }
+      // Restores a player's saved scores when the device has forgotten them (cleared storage, new phone).
+      if (wantBests) {
+        if (!who) return res.status(200).json({ bests: {} });
+        const [fl] = await redis([['HGETALL', (g === 'snake' ? 'sbest:' : 'best:') + who.id]]);
+        const bests = {}; for (let i = 0; i < fl.length; i += 2) bests[fl[i]] = Number(fl[i + 1]);
+        return res.status(200).json({ bests });
+      }
       const key = BOARD[g] || BOARD.dig;
       // The main board is rebuilt from the two game boards on every read, so old scores carry over automatically.
       if (key === BOARD.all) await redis([['ZUNIONSTORE', BOARD.all, '2', BOARD.dig, BOARD.snake]]);
-      const [flat] = await redis([['ZREVRANGE', key, '0', '19', 'WITHSCORES']]);
+      const [flat] = await redis([['ZREVRANGE', key, '0', '99', 'WITHSCORES']]);
       const ids = flat.filter((_, i) => i % 2 === 0);
       const names = ids.length ? (await redis([['HMGET', 'names', ...ids]]))[0] : [];
       const top = ids.map((id, i) => ({ rank: i + 1, name: names[i] || 'Player', score: Number(flat[i * 2 + 1]), me: !!who && id === who.id }));

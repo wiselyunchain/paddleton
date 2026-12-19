@@ -22,23 +22,29 @@ const inTg = () => !!(tgApp() && tgApp().initData);
 function tgName() { const u = tgApp() && tgApp().initDataUnsafe && tgApp().initDataUnsafe.user; return u ? (u.username ? '@' + u.username : (u.first_name || 'Player')) : ''; }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-function api(method, body, game) {
+function api(method, body, game, bests) {
   const h = { 'content-type': 'application/json', 'x-init-data': (tgApp() && tgApp().initData) || '', 'x-guest-id': guest.id };
-  const url = '/api/scores' + (method === 'GET' && game ? '?game=' + encodeURIComponent(game) : '');
+  const url = '/api/scores' + (method === 'GET' && game ? '?game=' + encodeURIComponent(game) + (bests ? '&bests=1' : '') : '');
   const b = body ? JSON.stringify(Object.assign({ game }, body)) : undefined;
   return fetch(url, { method, headers: h, body: b }).then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); });
 }
-function boardRows(list, emptyMsg) {
-  if (!list.length) return '<p class="sub">' + esc(emptyMsg || 'No scores yet. Be the first.') + '</p>';
-  return '<div class="lb">' + list.map(e => `<div class="${e.me ? 'me' : ''}"><b>${e.rank}</b><span>${esc(e.name)}</span><i>${e.score.toLocaleString()}</i></div>`).join('') + '</div>';
+// slots: show this many rows in total; ranks nobody has reached yet appear as dimmed "Open spot" rows (the full boards hold 100)
+function boardRows(list, emptyMsg, slots) {
+  if (!list.length && !slots) return '<p class="sub">' + esc(emptyMsg || 'No scores yet. Be the first.') + '</p>';
+  let h = '<div class="lb">' + list.map(e => `<div class="${e.me ? 'me' : ''}"><b>${e.rank}</b><span>${esc(e.name)}</span><i>${e.score.toLocaleString()}</i></div>`).join('');
+  for (let r = list.length + 1; r <= (slots || 0); r++) h += `<div class="empty"><b>${r}</b><span>Open spot</span><i></i></div>`;
+  return h + '</div>';
 }
+// Asks the server for this player's saved scores, so progress survives cleared storage.
+const fetchBests = game => api('GET', null, game, true).then(r => r.bests || {});
 // Fills `el` with a board for one game ('all', 'dig' or 'snake').
 function loadBoard(el, game, opts) {
   opts = opts || {};
   el.innerHTML = '<p class="sub">Loading…</p>';
   return api('GET', null, game).then(res => {
     const top = opts.limit ? res.top.slice(0, opts.limit) : res.top;
-    el.innerHTML = boardRows(top, opts.empty) + (res.me && !res.top.some(e => e.me) ? `<p class="sub">Your rank: #${res.me.rank} with ${res.me.score.toLocaleString()} pts</p>` : '');
+    const slots = opts.slots === undefined ? 100 : opts.slots;
+    el.innerHTML = (top.length ? '' : '<p class="sub">' + esc(opts.empty || 'No scores yet. Be the first.') + '</p>') + boardRows(top, opts.empty, slots) + (res.me && !res.top.some(e => e.me) ? `<p class="sub">Your rank: #${res.me.rank} with ${res.me.score.toLocaleString()} pts</p>` : '');
     return res;
   }).catch(() => { el.innerHTML = '<p class="sub">The leaderboard needs the deployed version of Paddleton. Your scores are still saved on this device.</p>'; });
 }
@@ -80,7 +86,7 @@ function view(name) {
 }
 
 window.Paddle = {
-  guest, save, tgApp, inTg, tgName, esc, api, boardRows, loadBoard, nameField, toast, share, BOT_LINK, view, views,
+  guest, save, tgApp, inTg, tgName, esc, api, boardRows, fetchBests, loadBoard, nameField, toast, share, BOT_LINK, view, views,
   isMuted: () => muted, returning: seen, displayName: () => (inTg() ? tgName() : guest.name), setMuted, onSound: f => soundListeners.push(f),
 };
 })();
