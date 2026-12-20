@@ -32,7 +32,7 @@ function renderInvite() {
   const link = P.inviteLink();
   el.innerHTML = `<div class="hubpage"><div class="card"><h2>Invite friends</h2>
     <p class="sub">Share your personal link. When a new friend joins through it and finishes their first level, you both get bonus points on the leaderboard.</p>
-    <div class="lb"><div><span style="word-break:break-all">${P.esc(link)}</span></div></div>
+    <div class="invlink">${P.esc(link)}</div>
     <p class="sub" id="invStats">Loading your stats…</p>
     <div class="grid2"><button class="btn" data-act="copylink">Copy link</button><button class="btn alt" data-act="share">Share</button></div>
     <div class="row"><button class="btn alt" data-act="home">Back</button></div></div></div>`;

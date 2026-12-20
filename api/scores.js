@@ -29,6 +29,8 @@ async function afterScore(who, game) {
 }
 const minute = () => Math.floor(Date.now() / 60000);
 
+const topCache = {}, TOP_TTL = 30000;
+
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (!hasRedis()) return res.status(503).json({ error: 'leaderboard storage is not configured' });
@@ -98,12 +100,17 @@ module.exports = async (req, res) => {
         return res.status(200).json({ bests });
       }
       const key = BOARD[g] || BOARD.dig;
-      // The main board is rebuilt from the two game boards on every read, so old scores carry over automatically.
-      if (key === BOARD.all) await redis([['ZUNIONSTORE', BOARD.all, '3', BOARD.dig, BOARD.snake, BOARD.bonus]]);   // bonus = referral points
-      const [flat] = await redis([['ZREVRANGE', key, '0', '99', 'WITHSCORES']]);
-      const ids = flat.filter((_, i) => i % 2 === 0);
-      const names = ids.length ? (await redis([['HMGET', 'names', ...ids]]))[0] : [];
-      const top = ids.map((id, i) => ({ rank: i + 1, name: names[i] || 'Player', score: Number(flat[i * 2 + 1]), me: !!who && id === who.id }));
+      // The top 100 is kept in memory for 30 seconds, so a crowd opening the board costs the database almost nothing.
+      let hit = topCache[key];
+      if (!hit || Date.now() - hit.at > TOP_TTL) {
+        // The main board is rebuilt from the game boards, so old scores carry over automatically (bonus = referral points).
+        if (key === BOARD.all) await redis([['ZUNIONSTORE', BOARD.all, '3', BOARD.dig, BOARD.snake, BOARD.bonus]]);
+        const [flat] = await redis([['ZREVRANGE', key, '0', '99', 'WITHSCORES']]);
+        const ids = flat.filter((_, i) => i % 2 === 0);
+        const names = ids.length ? (await redis([['HMGET', 'names', ...ids]]))[0] : [];
+        hit = topCache[key] = { at: Date.now(), rows: ids.map((id, i) => ({ id, name: names[i] || 'Player', score: Number(flat[i * 2 + 1]) })) };
+      }
+      const top = hit.rows.map((r, i) => ({ rank: i + 1, name: r.name, score: r.score, me: !!who && r.id === who.id }));
       let me = null;
       if (who) {
         const [rank, sc] = await redis([['ZREVRANK', key, who.id], ['ZSCORE', key, who.id], ...touchCmds(who)]);

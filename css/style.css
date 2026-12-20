@@ -143,3 +143,5 @@ h2{font-family:var(--font-d);font-size:15px;line-height:1.4;margin:0}
 .lb div.empty span{color:var(--mute)}
 .game[aria-pressed="true"]{border-color:var(--accent);background:var(--panel-2)}
 .sinfo span[hidden]{display:none}
+
+.invlink{background:#1c1e22;border-radius:6px;padding:12px;font-size:14px;line-height:1.4;word-break:break-all;user-select:all;-webkit-user-select:all}
