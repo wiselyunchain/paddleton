@@ -82,11 +82,32 @@ To add a game later: make a folder under `games/`, add a card in `js/hub.js`, ad
 
 Redeploy after any change: upload the whole folder, including `api/`, to the GitHub repo. No new Vercel settings are needed.
 
-## Messaging your players (broadcast)
+## Admin (/admin)
 
-The bot remembers everyone who starts it or plays inside Telegram (Redis set `tgusers`). To message them:
+Open `yoursite.vercel.app/admin` and enter your `ADMIN_SECRET`. Tabs:
 
-1. In Vercel, add an environment variable `ADMIN_SECRET` with a long random password (letters and numbers only), then redeploy.
-2. Open `https://YOUR-SITE.vercel.app/admin`, enter the password, write the message, send a test to yourself (send `/id` to the bot to get your Telegram ID), then press Send to everyone.
+- **Send**: pick a group (everyone, active, inactive, new, per game, never played), write with **bold**, __italic__, [links](https://...), optional image, Play or custom link button, `{name}`, preview, test to yourself, send now or schedule.
+- **Players**: top 100 of any board with Rename / Ban / Unban / Delete, search, top inviters.
+- **Stats**: players, active, new, per-game players, 14-day table, referrals.
+- **Inbox**: messages people typed to the bot, reply from here.
+- **History**: what you sent and what is scheduled.
+- **Season**: save the top 10, message the winners, then reset every board.
+- **Bot**: webhook status, command menu, description and about text.
+- **Tools**: JSON backup, players CSV, error log.
 
-People who block the bot are removed from the list automatically. Only message people who would want it.
+## Environment variables (Vercel, Settings, Environment Variables)
+
+Required: `BOT_TOKEN`, `WEBHOOK_SECRET`, `ADMIN_SECRET` (long random), `CRON_SECRET` (long random, for scheduled messages), and the Upstash `KV_REST_API_URL` / `KV_REST_API_TOKEN`.
+Optional: `GAME_URL`, `REF_BONUS` (default 500), `WELCOME_BONUS` (default 250), `REF_MAX` (default 50).
+
+## Scheduling
+
+Vercel Hobby runs `/api/cron` once a day (08:00 UTC). For exact times, create a free job on cron-job.org that calls `https://yoursite.vercel.app/api/cron?key=YOUR_CRON_SECRET` every 5 minutes.
+
+## Invite links
+
+Every Telegram player gets `t.me/PaddletongameBot/play?startapp=ref_<their id>`. The inviter gets `REF_BONUS` points and the friend `WELCOME_BONUS` points when the friend finishes their first level.
+
+## Bot commands
+
+/start, /play, /help, /leaderboard, /id, /deleteme (deletes the player's data). Normal messages go to the Inbox tab.

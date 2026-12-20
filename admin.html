@@ -7,26 +7,43 @@
 <meta name="theme-color" content="#121315">
 <title>Paddleton admin</title>
 <style>
-:root{--bg:#121315;--panel:#1b1d20;--panel2:#25282c;--line:#34383d;--ink:#eef0f2;--mute:#9aa1a8;--accent:#ff9a3c;--good:#5fd38d;--bad:#ff6b6b}
+:root{--bg:#121315;--panel:#1b1d20;--panel2:#25282c;--line:#34383d;--ink:#eef0f2;--mute:#9aa1a8;--accent:#ff9a3c;--good:#5fd38d;--bad:#ff6b6b;--link:#6cb6ff}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;padding:20px 16px 60px}
-main{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
-h1{font-size:20px;margin:0}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;padding:16px 14px 80px}
+main{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-size:20px;margin:0}h2{font-size:16px;margin:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px}
 label{font-size:13px;color:var(--mute)}
-input[type=password],input[type=text],textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--ink);padding:11px 12px;font:inherit}
-textarea{min-height:140px;resize:vertical}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input[type=password],input[type=text],input[type=number],input[type=datetime-local],textarea,select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--ink);padding:10px 11px;font:inherit}
+textarea{min-height:120px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px}
-button{font:inherit;border:0;border-radius:6px;padding:12px 16px;cursor:pointer;background:var(--accent);color:#1a0a06;font-weight:700}
+button{font:inherit;border:0;border-radius:6px;padding:10px 14px;cursor:pointer;background:var(--accent);color:#1a0a06;font-weight:700}
 button.alt{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+button.danger{background:var(--bad);color:#2a0606}
+button.sm{padding:6px 10px;font-size:13px}
 button:disabled{opacity:.45;cursor:not-allowed}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;position:sticky;top:0;background:var(--bg);padding-top:4px;z-index:2}
+.tabs button{background:var(--panel);color:var(--mute);border:1px solid var(--line);white-space:nowrap;font-weight:600}
+.tabs button.on{background:var(--accent);color:#1a0a06;border-color:var(--accent)}
 .note{font-size:13px;color:var(--mute)}
 .bubble{background:var(--panel2);border-radius:12px;padding:12px 14px;white-space:pre-wrap;word-break:break-word}
-.bubble .btn{margin-top:10px;background:var(--bg);border-radius:8px;padding:9px;text-align:center;font-weight:600;color:#6cb6ff}
+.bubble a{color:var(--link)}
+.bubble .btn{margin-top:10px;background:var(--bg);border-radius:8px;padding:9px;text-align:center;font-weight:600;color:var(--link)}
 .bar{height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--good);transition:width .2s}
 .ok{color:var(--good)}.err{color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.stat{background:var(--panel2);border-radius:8px;padding:10px 12px}.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:var(--mute)}
+.list{display:flex;flex-direction:column;gap:6px}
+.item{background:var(--panel2);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.item .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.item .top b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .msg{white-space:pre-wrap;word-break:break-word;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:500}
+.tag{font-size:11px;padding:2px 6px;border-radius:4px;background:var(--bg);color:var(--mute)}
+.tag.bad{color:var(--bad)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -41,83 +58,299 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <p class="note err" id="lockMsg" hidden></p>
   </section>
 
-  <section id="panel" hidden style="display:flex;flex-direction:column;gap:18px">
-    <div class="card">
-      <p class="note" id="count"></p>
-      <label for="msg">Message <span id="len" class="note">0 / 4000</span></label>
-      <textarea id="msg" maxlength="4000" placeholder="Write your message. Plain text works best."></textarea>
-      <label class="chk"><input id="play" type="checkbox" checked> Add a "Play Paddleton" button</label>
-      <label class="chk"><input id="silent" type="checkbox"> Send silently (no sound)</label>
-    </div>
+  <div id="app" hidden style="display:flex;flex-direction:column;gap:16px">
+    <nav class="tabs" id="tabs"></nav>
 
-    <div class="card">
-      <label>Preview</label>
-      <div class="bubble"><span id="pv">Your message will look like this.</span><div class="btn" id="pvBtn">Play Paddleton</div></div>
-    </div>
+    <!-- SEND -->
+    <section data-tab="send" class="tabpane" style="display:flex;flex-direction:column;gap:16px">
+      <div class="card">
+        <label for="seg">Who gets it</label>
+        <select id="seg"></select>
+        <label for="msg">Message <span id="len" class="note">0 / 4000</span></label>
+        <div class="row">
+          <button class="alt sm" data-fmt="**">Bold</button><button class="alt sm" data-fmt="__">Italic</button><button class="alt sm" data-fmt="link">Link</button><button class="alt sm" data-fmt="{name}">{name}</button>
+        </div>
+        <textarea id="msg" maxlength="4000" placeholder="Write your message. Use {name} for the person's first name."></textarea>
+        <p class="note">Formatting: **bold**, __italic__, [text](https://link). {name} becomes the first name (or "friend").</p>
+        <label for="img">Image link (optional, https://...)</label>
+        <input id="img" type="text" placeholder="https://example.com/picture.png">
+        <label for="btn">Button under the message</label>
+        <select id="btn"><option value="play">Play Paddleton</option><option value="link">Custom link</option><option value="">No button</option></select>
+        <div id="linkBtn" class="row" hidden><input id="btnText" type="text" placeholder="Button name" style="flex:1"><input id="btnUrl" type="text" placeholder="https://..." style="flex:2"></div>
+        <label class="chk"><input id="silent" type="checkbox"> Send silently (no sound)</label>
+      </div>
+      <div class="card">
+        <label>Preview</label>
+        <div class="bubble"><div id="pvImg" class="note" hidden></div><span id="pv"></span><div class="btn" id="pvBtn"></div></div>
+      </div>
+      <div class="card">
+        <label for="to">Test first. Your Telegram ID (send /id to the bot)</label>
+        <input id="to" type="text" inputmode="numeric" placeholder="e.g. 123456789">
+        <div class="row"><button class="alt" id="test">Send test to me</button></div>
+        <p class="note" id="testMsg"></p>
+      </div>
+      <div class="card">
+        <div class="row"><button id="all">Send now</button><button class="alt" id="stop" hidden>Stop</button></div>
+        <div class="bar" id="barWrap" hidden><i id="bar"></i></div>
+        <p class="note" id="prog"></p>
+        <label for="when">Or schedule it (your local time)</label>
+        <div class="row"><input id="when" type="datetime-local" style="flex:1"><button class="alt" id="sched">Schedule</button></div>
+        <p class="note" id="schedMsg"></p>
+      </div>
+    </section>
 
-    <div class="card">
-      <label for="to">Send a test to yourself first. Your Telegram ID (send /id to the bot to get it)</label>
-      <input id="to" type="text" inputmode="numeric" placeholder="e.g. 123456789">
-      <div class="row"><button class="alt" id="test">Send test to me</button></div>
-      <p class="note" id="testMsg"></p>
-    </div>
+    <!-- PLAYERS -->
+    <section data-tab="players" class="tabpane" hidden>
+      <div class="card">
+        <h2>Leaderboard moderation</h2>
+        <div class="row"><select id="bgame" style="flex:1"><option value="all">All games</option><option value="dig">Dig Breaker</option><option value="snake">Snake</option></select><button class="alt" id="bload">Load top 100</button></div>
+        <div class="row"><input id="fq" type="text" placeholder="Find a player by name or id" style="flex:1"><button class="alt" id="fgo">Find</button></div>
+        <p class="note" id="pmsg"></p>
+        <div class="list" id="plist"></div>
+      </div>
+      <div class="card"><h2>Top inviters</h2><div class="list" id="refs"></div></div>
+    </section>
 
-    <div class="card">
-      <div class="row"><button id="all">Send to everyone</button><button class="alt" id="stop" hidden>Stop</button></div>
-      <div class="bar" id="barWrap" hidden><i id="bar"></i></div>
-      <p class="note" id="prog"></p>
-    </div>
-  </section>
+    <!-- STATS -->
+    <section data-tab="stats" class="tabpane" hidden>
+      <div class="card"><div class="row"><h2 style="flex:1">Stats</h2><button class="alt sm" id="sreload">Refresh</button></div><div class="grid" id="sgrid"></div></div>
+      <div class="card"><h2>Last 14 days</h2><table id="stable"></table></div>
+    </section>
+
+    <!-- INBOX -->
+    <section data-tab="inbox" class="tabpane" hidden>
+      <div class="card"><div class="row"><h2 style="flex:1">Messages from players</h2><button class="alt sm" id="ireload">Refresh</button></div><div class="list" id="ilist"></div></div>
+    </section>
+
+    <!-- HISTORY -->
+    <section data-tab="history" class="tabpane" hidden>
+      <div class="card"><div class="row"><h2 style="flex:1">Scheduled</h2><button class="alt sm" id="hreload">Refresh</button></div><div class="list" id="hsched"></div>
+        <p class="note">Scheduled messages go out when the cron runs. Vercel runs it once a day. For exact times, see the README (cron-job.org).</p></div>
+      <div class="card"><h2>Sent</h2><div class="list" id="hsent"></div></div>
+    </section>
+
+    <!-- SEASON -->
+    <section data-tab="season" class="tabpane" hidden>
+      <div class="card">
+        <h2>End the season</h2>
+        <p class="note">Saves the top 10 of every board, optionally messages the top players, then clears all leaderboards and saved per-level bests. Players keep their progress on their own phones. This cannot be undone.</p>
+        <label for="sname">Season name</label><input id="sname" type="text" placeholder="e.g. December 2026">
+        <label for="stop3">Message the top how many players? (0 to skip, max 50)</label><input id="stop3" type="number" min="0" max="50" value="3">
+        <label for="srew">Message to winners. Use {name}, {rank}, {points}</label>
+        <textarea id="srew" style="min-height:80px">Congratulations {name}! You finished #{rank} on the Paddleton leaderboard with {points} points. A new season starts now, come defend your spot!</textarea>
+        <label class="chk"><input id="splay" type="checkbox" checked> Add the Play button</label>
+        <label for="sconf">Type RESET to confirm</label><input id="sconf" type="text" autocomplete="off">
+        <div class="row"><button class="danger" id="send_season">End season and reset</button></div>
+        <p class="note" id="seasonMsg"></p>
+      </div>
+      <div class="card"><h2>Past seasons</h2><div class="list" id="seasons"></div></div>
+    </section>
+
+    <!-- BOT -->
+    <section data-tab="bot" class="tabpane" hidden>
+      <div class="card">
+        <div class="row"><h2 style="flex:1">Bot status</h2><button class="alt sm" id="bstat">Check</button></div>
+        <p class="note" id="bstatus"></p>
+      </div>
+      <div class="card">
+        <h2>Bot profile and menu</h2>
+        <label class="chk"><input id="bcmds" type="checkbox" checked> Set the command menu (play, leaderboard, help, deleteme)</label>
+        <label for="bdesc">Description (shown when someone opens the bot, up to 512 characters)</label>
+        <textarea id="bdesc" style="min-height:90px" placeholder="Leave empty to keep the current one"></textarea>
+        <label for="babout">About (short line on the bot profile, up to 120 characters)</label>
+        <input id="babout" type="text" maxlength="120" placeholder="Leave empty to keep the current one">
+        <div class="row"><button id="bapply">Apply</button></div>
+        <p class="note" id="bmsg"></p>
+      </div>
+    </section>
+
+    <!-- TOOLS -->
+    <section data-tab="tools" class="tabpane" hidden>
+      <div class="card">
+        <h2>Backup and export</h2>
+        <p class="note">Downloads everything: players, scores, per-level bests, bans, seasons and referrals.</p>
+        <div class="row"><button class="alt" id="exjson">Download backup (JSON)</button><button class="alt" id="excsv">Download players (CSV)</button></div>
+        <p class="note" id="exmsg"></p>
+      </div>
+      <div class="card">
+        <div class="row"><h2 style="flex:1">Error log</h2><button class="alt sm" id="ereload">Refresh</button><button class="alt sm" id="eclear">Clear</button></div>
+        <div class="list" id="elist"></div>
+      </div>
+    </section>
+  </div>
 </main>
 <script>
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const rich = t => esc(t).replace(/\*\*(.+?)\*\*/gs, '<b>$1</b>').replace(/__(.+?)__/gs, '<i>$1</i>').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, a, u) => '<a href="' + u + '" target="_blank" rel="noopener">' + a + '</a>');
+const fmtNum = n => Number(n).toLocaleString('en-US');
+const ago = t => { const s = (Date.now() - t) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' h ago' : Math.floor(s / 86400) + ' d ago'; };
 let pw = '', stopFlag = false, busy = false;
-const post = body => fetch('/api/broadcast', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-secret': pw }, body: JSON.stringify(body) })
-  .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Request failed (' + r.status + ')'); return j; });
-const payload = () => ({ text: $('msg').value, button: $('play').checked ? 'play' : '', silent: $('silent').checked });
 
-function preview() { $('len').textContent = $('msg').value.length + ' / 4000'; $('pv').textContent = $('msg').value || 'Your message will look like this.'; $('pvBtn').hidden = !$('play').checked; }
-['msg', 'play'].forEach(i => $(i).addEventListener('input', preview)); preview();
-try { $('to').value = localStorage.getItem('paddleton.admin.to') || ''; } catch (e) {}
+async function api(action, body, ep) {
+  const r = await fetch('/api/' + (ep || 'admin'), { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-secret': pw }, body: JSON.stringify(Object.assign({ action }, body || {})) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Request failed (' + r.status + ')');
+  return j;
+}
+const say = (el, text, cls) => { el.className = 'note ' + (cls || ''); el.textContent = text; };
 
-async function refreshCount() { const r = await post({ action: 'count' }); $('count').textContent = r.users + (r.users === 1 ? ' person' : ' people') + ' can be messaged.'; return r.users; }
+/* ---------- tabs ---------- */
+const TABS = [['send', 'Send'], ['players', 'Players'], ['stats', 'Stats'], ['inbox', 'Inbox'], ['history', 'History'], ['season', 'Season'], ['bot', 'Bot'], ['tools', 'Tools']];
+$('tabs').innerHTML = TABS.map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join('');
+const loaders = { players: () => Promise.all([loadBoard(), loadRefs()]), stats: loadStats, inbox: loadInbox, history: loadHistory, season: loadSeasons, bot: loadBot, tools: loadErrors };
+function openTab(name) {
+  document.querySelectorAll('.tabpane').forEach(p => { p.hidden = p.dataset.tab !== name; });
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === name));
+  if (loaders[name]) loaders[name]().catch(e => alert(e.message));
+}
+$('tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) openTab(b.dataset.t); };
+
+/* ---------- unlock ---------- */
 async function unlock() {
   pw = $('pw').value; $('lockMsg').hidden = true; $('unlock').disabled = true;
-  try { await refreshCount(); $('lock').hidden = true; $('panel').hidden = false; }
-  catch (e) { $('lockMsg').textContent = e.message; $('lockMsg').hidden = false; }
+  try {
+    const r = await api('segments', {}, 'broadcast');
+    $('seg').innerHTML = Object.entries(r.segments).map(([k, v]) => `<option value="${k}">${esc(v.label)} (${v.n})</option>`).join('');
+    $('lock').hidden = true; $('app').hidden = false; openTab('send');
+  } catch (e) { $('lockMsg').textContent = e.message; $('lockMsg').hidden = false; }
   $('unlock').disabled = false;
 }
 $('unlock').onclick = unlock; $('pw').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
 
+/* ---------- send ---------- */
+const payload = () => ({ text: $('msg').value, image: $('img').value.trim(), button: $('btn').value, btnText: $('btnText').value, btnUrl: $('btnUrl').value.trim(), silent: $('silent').checked });
+function preview() {
+  const img = $('img').value.trim(); $('len').textContent = $('msg').value.length + ' / ' + (img ? 1000 : 4000);
+  $('pv').innerHTML = rich($('msg').value || 'Your message will look like this.').replace(/\{name\}/gi, 'Alex');
+  $('pvImg').hidden = !img; $('pvImg').textContent = img ? '[image: ' + img + ']' : '';
+  const b = $('btn').value; $('pvBtn').hidden = !b; $('pvBtn').textContent = b === 'play' ? 'Play Paddleton' : ($('btnText').value || 'Button'); $('linkBtn').hidden = b !== 'link';
+}
+['msg', 'img', 'btn', 'btnText', 'btnUrl'].forEach(i => $(i).addEventListener('input', preview)); preview();
+try { $('to').value = localStorage.getItem('paddleton.admin.to') || ''; } catch (e) {}
+document.querySelector('[data-tab=send]').addEventListener('click', e => {
+  const f = e.target.closest('[data-fmt]'); if (!f) return;
+  const t = $('msg'), s = t.selectionStart, en = t.selectionEnd, sel = t.value.slice(s, en), k = f.dataset.fmt;
+  let ins = k === '{name}' ? '{name}' : k === 'link' ? '[' + (sel || 'text') + '](https://)' : k + (sel || 'text') + k;
+  t.value = t.value.slice(0, s) + ins + t.value.slice(en); t.focus(); preview();
+});
 $('test').onclick = async () => {
-  $('testMsg').className = 'note'; $('testMsg').textContent = 'Sending…';
-  try { localStorage.setItem('paddleton.admin.to', $('to').value.trim()); } catch (e) {}
-  try { const r = await post(Object.assign({ action: 'test', to: $('to').value }, payload())); $('testMsg').className = 'note ' + (r.result === 'sent' ? 'ok' : 'err'); $('testMsg').textContent = r.result === 'sent' ? 'Sent. Check your Telegram.' : 'Could not deliver (' + r.result + '). Make sure you have started the bot.'; }
-  catch (e) { $('testMsg').className = 'note err'; $('testMsg').textContent = e.message; }
+  say($('testMsg'), 'Sending…'); try { localStorage.setItem('paddleton.admin.to', $('to').value.trim()); } catch (e) {}
+  try { const r = await api('test', Object.assign({ to: $('to').value }, payload()), 'broadcast'); say($('testMsg'), r.result === 'sent' ? 'Sent. Check your Telegram.' : 'Could not deliver (' + r.result + '). Make sure you have started the bot.', r.result === 'sent' ? 'ok' : 'err'); }
+  catch (e) { say($('testMsg'), e.message, 'err'); }
 };
-
 $('all').onclick = async () => {
-  if (busy) return; if (!$('msg').value.trim()) { $('prog').className = 'note err'; $('prog').textContent = 'Write a message first.'; return; }
-  let ids; try { ids = (await post({ action: 'ids' })).ids; } catch (e) { $('prog').className = 'note err'; $('prog').textContent = e.message; return; }
-  if (!ids.length) { $('prog').className = 'note err'; $('prog').textContent = 'Nobody to send to yet.'; return; }
-  if (!confirm('Send this message to ' + ids.length + (ids.length === 1 ? ' person' : ' people') + '? This cannot be undone.')) return;
-  busy = true; stopFlag = false; $('all').disabled = true; $('stop').hidden = false; $('barWrap').hidden = false; $('prog').className = 'note';
+  if (busy) return; if (!$('msg').value.trim()) return say($('prog'), 'Write a message first.', 'err');
+  let people; try { people = (await api('ids', { segment: $('seg').value }, 'broadcast')).people; } catch (e) { return say($('prog'), e.message, 'err'); }
+  if (!people.length) return say($('prog'), 'Nobody in that group yet.', 'err');
+  if (!confirm('Send this to ' + people.length + (people.length === 1 ? ' person' : ' people') + '? This cannot be undone.')) return;
+  busy = true; stopFlag = false; $('all').disabled = true; $('stop').hidden = false; $('barWrap').hidden = false; say($('prog'), 'Starting…');
   const t = { sent: 0, gone: 0, failed: 0 }; let done = 0;
   try {
-    for (let i = 0; i < ids.length && !stopFlag; i += 150) {
-      const chunk = ids.slice(i, i + 150);
-      const r = await post(Object.assign({ action: 'send', ids: chunk }, payload()));
-      t.sent += r.sent; t.gone += r.gone; t.failed += r.failed; done += chunk.length;
-      $('bar').style.width = Math.round(done / ids.length * 100) + '%'; $('prog').textContent = done + ' of ' + ids.length + ' processed…';
+    const { bid } = await api('begin', Object.assign({ segment: $('seg').value, total: people.length }, payload()), 'broadcast');
+    for (let i = 0; i < people.length && !stopFlag; i += 150) {
+      const part = people.slice(i, i + 150), r = await api('send', Object.assign({ bid, people: part }, payload()), 'broadcast');
+      t.sent += r.sent; t.gone += r.gone; t.failed += r.failed; done += part.length;
+      $('bar').style.width = Math.round(done / people.length * 100) + '%'; say($('prog'), done + ' of ' + people.length + ' processed…');
     }
-    $('prog').className = 'note ' + (t.failed ? 'err' : 'ok');
-    $('prog').textContent = (stopFlag ? 'Stopped. ' : 'Done. ') + t.sent + ' delivered, ' + t.gone + ' had blocked the bot (removed from the list), ' + t.failed + ' failed.';
-  } catch (e) { $('prog').className = 'note err'; $('prog').textContent = e.message + ' (' + t.sent + ' delivered so far.)'; }
-  busy = false; $('all').disabled = false; $('stop').hidden = true; refreshCount().catch(() => {});
+    say($('prog'), (stopFlag ? 'Stopped. ' : 'Done. ') + t.sent + ' delivered, ' + t.gone + ' had blocked the bot (removed from the list), ' + t.failed + ' failed.', t.failed ? 'err' : 'ok');
+  } catch (e) { say($('prog'), e.message + ' (' + t.sent + ' delivered so far.)', 'err'); }
+  busy = false; $('all').disabled = false; $('stop').hidden = true;
 };
 $('stop').onclick = () => { stopFlag = true; };
+$('sched').onclick = async () => {
+  const w = $('when').value; if (!w) return say($('schedMsg'), 'Pick a date and time first.', 'err');
+  try { await api('sched_create', Object.assign({ segment: $('seg').value, when: new Date(w).getTime() }, payload())); say($('schedMsg'), 'Scheduled. See the History tab.', 'ok'); }
+  catch (e) { say($('schedMsg'), e.message, 'err'); }
+};
+
+/* ---------- players ---------- */
+function playerRow(r, withRank) {
+  return `<div class="item" data-id="${esc(r.id)}" data-name="${esc(r.name)}"><div class="top"><b>${withRank ? '#' + r.rank + ' ' : ''}${esc(r.name)} ${r.banned ? '<span class="tag bad">banned</span>' : ''}</b><span>${r.score !== undefined ? fmtNum(r.score) : 'Dig ' + fmtNum(r.dig) + ' · Snake ' + fmtNum(r.snake)}</span></div>
+    <div class="note">${esc(r.id)}</div>
+    <div class="row"><button class="alt sm" data-a="rename">Rename</button><button class="alt sm" data-a="${r.banned ? 'unban' : 'ban'}">${r.banned ? 'Unban' : 'Ban'}</button><button class="danger sm" data-a="delete">Delete</button></div></div>`;
+}
+async function loadBoard() { say($('pmsg'), 'Loading…'); const r = await api('board', { game: $('bgame').value }); $('plist').innerHTML = r.rows.map(x => playerRow(x, true)).join('') || '<p class="note">No players yet.</p>'; say($('pmsg'), r.rows.length + ' players. Ban removes their scores and blocks new ones. Delete removes all their data.'); }
+async function loadRefs() { const r = await api('referrals'); $('refs').innerHTML = r.rows.length ? r.rows.map(x => `<div class="item"><div class="top"><b>${esc(x.name || x.id)}</b><span>${x.count} invited</span></div></div>`).join('') + `<p class="note">Inviter gets ${r.inviterReward} points (up to ${r.max} friends), the friend gets ${r.friendReward}. Pays out when the friend finishes their first level.</p>` : '<p class="note">No referrals yet.</p>'; }
+$('bload').onclick = () => loadBoard().catch(e => say($('pmsg'), e.message, 'err'));
+$('fgo').onclick = async () => { try { const r = await api('find', { q: $('fq').value }); $('plist').innerHTML = r.rows.map(x => playerRow(x, false)).join('') || '<p class="note">No match.</p>'; say($('pmsg'), r.rows.length + ' found.'); } catch (e) { say($('pmsg'), e.message, 'err'); } };
+$('plist').onclick = async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return; const it = b.closest('.item'), id = it.dataset.id, name = it.dataset.name, a = b.dataset.a;
+  try {
+    if (a === 'delete') { if (!confirm('Delete ALL data for ' + name + '? This cannot be undone.')) return; await api('delete', { id }); }
+    else if (a === 'ban') { if (!confirm('Ban ' + name + '? Their scores are removed and they cannot post new ones.')) return; await api('ban', { id }); }
+    else if (a === 'unban') await api('unban', { id });
+    else { const n = prompt('New display name for this player (leave empty to remove the override):', name); if (n === null) return; await api('rename', { id, name: n }); }
+    it.style.opacity = .4; setTimeout(() => (document.activeElement && 0) || ($('fq').value && $('fq').value.length > 1 ? $('fgo').onclick() : loadBoard()), 300);
+  } catch (err) { alert(err.message); }
+};
+
+/* ---------- stats ---------- */
+async function loadStats() {
+  const s = await api('stats'), c = (n, l) => `<div class="stat"><b>${fmtNum(n)}</b><span>${l}</span></div>`;
+  $('sgrid').innerHTML = c(s.users, 'players who can be messaged') + c(s.active1, 'active in 24 h') + c(s.active7, 'active in 7 days') + c(s.active30, 'active in 30 days') + c(s.new7, 'new in 7 days') + c(s.new30, 'new in 30 days')
+    + c(s.digPlayers, 'Dig Breaker players') + c(s.snakePlayers, 'Snake players') + c(s.referrals, 'friends invited (' + s.referrers + ' inviters)') + c(s.banned, 'banned') + c(s.inbox, 'messages in inbox') + c(s.broadcasts, 'broadcasts sent');
+  $('stable').innerHTML = '<tr><th>Day</th><th>New</th><th>Dig clears</th><th>Snake clears</th></tr>' + s.days.slice().reverse().map(d => `<tr><td>${d.day.slice(5)}</td><td>${d.joined}</td><td>${d.dig}</td><td>${d.snake}</td></tr>`).join('');
+}
+$('sreload').onclick = () => loadStats().catch(e => alert(e.message));
+
+/* ---------- inbox ---------- */
+async function loadInbox() {
+  const r = await api('inbox');
+  $('ilist').innerHTML = r.items.length ? r.items.map(i => `<div class="item" data-key="${esc(i.key)}" data-to="${esc(i.id)}"><div class="top"><b>${esc(i.name || i.id)}</b><span class="note">${ago(i.ts)}</span></div><div class="msg">${esc(i.text)}</div>
+    <div class="row"><button class="alt sm" data-a="reply">Reply</button><button class="alt sm" data-a="del">Delete</button></div><div class="rbox" hidden><textarea style="min-height:70px" placeholder="Your reply. {name} works here too."></textarea><div class="row"><button class="sm" data-a="send">Send reply</button><span class="note"></span></div></div></div>`).join('') : '<p class="note">No messages yet. When someone types to the bot, it shows up here.</p>';
+}
+$('ireload').onclick = () => loadInbox().catch(e => alert(e.message));
+$('ilist').onclick = async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return; const it = b.closest('.item');
+  if (b.dataset.a === 'reply') it.querySelector('.rbox').hidden = false;
+  else if (b.dataset.a === 'del') { await api('inbox_delete', { key: it.dataset.key }); it.remove(); }
+  else if (b.dataset.a === 'send') { const note = it.querySelector('.rbox .note'); try { const r = await api('reply', { to: it.dataset.to, text: it.querySelector('textarea').value, play: false }); say(note, r.result === 'sent' ? 'Sent.' : 'Could not deliver (' + r.result + ').', r.result === 'sent' ? 'ok' : 'err'); } catch (err) { say(note, err.message, 'err'); } }
+};
+
+/* ---------- history ---------- */
+async function loadHistory() {
+  const r = await api('history');
+  $('hsched').innerHTML = r.sched.length ? r.sched.map(s => `<div class="item"><div class="top"><b>${esc(s.text)}</b><span class="tag">${esc(s.status)}</span></div><div class="note">${new Date(s.when).toLocaleString()} · ${esc(s.segment)}${s.total ? ' · ' + s.sent + '/' + s.total + ' sent' : ''}</div>${s.status === 'pending' ? `<div class="row"><button class="alt sm" data-cancel="${esc(s.id)}">Cancel</button></div>` : ''}</div>`).join('') : '<p class="note">Nothing scheduled.</p>';
+  $('hsent').innerHTML = r.sent.length ? r.sent.map(s => `<div class="item"><div class="top"><b>${esc(s.text)}</b><span class="note">${ago(Number(s.ts))}</span></div><div class="note">${esc(s.segment)} · ${s.source} · ${s.sent} delivered, ${s.gone} blocked, ${s.failed} failed of ${s.total}</div></div>`).join('') : '<p class="note">No broadcasts yet.</p>';
+}
+$('hreload').onclick = () => loadHistory().catch(e => alert(e.message));
+$('hsched').onclick = async e => { const b = e.target.closest('[data-cancel]'); if (!b || !confirm('Cancel this scheduled message?')) return; try { await api('sched_cancel', { id: b.dataset.cancel }); loadHistory(); } catch (err) { alert(err.message); } };
+
+/* ---------- season ---------- */
+async function loadSeasons() {
+  const r = await api('seasons');
+  $('seasons').innerHTML = r.seasons.length ? r.seasons.map(s => `<div class="item"><div class="top"><b>${esc(s.name)}</b><span class="note">${new Date(s.ts).toLocaleDateString()}</span></div><div class="note">${s.all.slice(0, 5).map(w => '#' + w.rank + ' ' + esc(w.name) + ' (' + fmtNum(w.score) + ')').join(' · ') || 'No players'}</div></div>`).join('') : '<p class="note">No seasons yet.</p>';
+}
+$('send_season').onclick = async () => {
+  if ($('sconf').value !== 'RESET') return say($('seasonMsg'), 'Type RESET in the box first.', 'err');
+  if (!confirm('End the season and wipe all leaderboards? This cannot be undone.')) return;
+  say($('seasonMsg'), 'Working… this can take a while if you message winners.');
+  try { const r = await api('season_end', { confirm: $('sconf').value, name: $('sname').value, topN: Number($('stop3').value) || 0, rewardText: $('srew').value, rewardPlay: $('splay').checked });
+    say($('seasonMsg'), 'Done. Saved "' + r.name + '", reset ' + r.players + ' players' + (r.reward ? ', messaged ' + r.reward.sent + ' winners.' : '.'), 'ok'); $('sconf').value = ''; loadSeasons(); }
+  catch (e) { say($('seasonMsg'), e.message, 'err'); }
+};
+
+/* ---------- bot ---------- */
+async function loadBot() { await botStatus(); }
+async function botStatus() { try { const r = await api('bot_status'); say($('bstatus'), r.bot + ' · webhook: ' + r.webhook + ' · pending updates: ' + r.pending + (r.lastError ? ' · last webhook error: ' + r.lastError + ' (' + ago(r.lastErrorAt) + ')' : ' · no webhook errors'), r.lastError ? 'err' : 'ok'); } catch (e) { say($('bstatus'), e.message, 'err'); } }
+$('bstat').onclick = botStatus;
+$('bapply').onclick = async () => { try { const r = await api('bot_setup', { commands: $('bcmds').checked, description: $('bdesc').value, about: $('babout').value }); say($('bmsg'), 'Applied: ' + Object.entries(r).map(([k, v]) => k + (v ? ' ok' : ' failed')).join(', ') + '.', 'ok'); } catch (e) { say($('bmsg'), e.message, 'err'); } };
+
+/* ---------- tools ---------- */
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+async function doExport() { say($('exmsg'), 'Preparing…'); const r = await api('export'); say($('exmsg'), 'Ready.', 'ok'); return r; }
+$('exjson').onclick = async () => { try { const r = await doExport(); download('paddleton-backup-' + r.exportedAt.slice(0, 10) + '.json', JSON.stringify(r, null, 1), 'application/json'); } catch (e) { say($('exmsg'), e.message, 'err'); } };
+$('excsv').onclick = async () => {
+  try { const r = await doExport(), dig = Object.fromEntries(r.boards.dig), sn = Object.fromEntries(r.boards.snake), q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const rows = [['telegram_id', 'first_name', 'joined', 'last_seen', 'dig_points', 'snake_points'].join(',')].concat(r.users.map(u => [u.id, q(u.name), u.joined ? new Date(Number(u.joined)).toISOString() : '', u.seen ? new Date(Number(u.seen)).toISOString() : '', dig['tg:' + u.id] || 0, sn['tg:' + u.id] || 0].join(',')));
+    download('paddleton-players-' + r.exportedAt.slice(0, 10) + '.csv', rows.join('\n'), 'text/csv'); } catch (e) { say($('exmsg'), e.message, 'err'); }
+};
+async function loadErrors() { const r = await api('errors'); $('elist').innerHTML = r.errors.length ? r.errors.map(x => `<div class="item"><div class="top"><b>${esc(x.where)}</b><span class="note">${ago(x.ts)}</span></div><div class="note">${esc(x.msg)}</div></div>`).join('') : '<p class="note ok">No errors logged.</p>'; }
+$('ereload').onclick = () => loadErrors().catch(e => alert(e.message));
+$('eclear').onclick = async () => { await api('clear_errors'); loadErrors(); };
 })();
 </script>
 </body>

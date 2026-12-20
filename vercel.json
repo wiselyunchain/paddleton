@@ -1,4 +1,9 @@
 {
   "cleanUrls": true,
-  "functions": { "api/broadcast.js": { "maxDuration": 30 } }
+  "functions": {
+    "api/broadcast.js": { "maxDuration": 30 },
+    "api/admin.js": { "maxDuration": 30 },
+    "api/cron.js": { "maxDuration": 30 }
+  },
+  "crons": [{ "path": "/api/cron", "schedule": "0 8 * * *" }]
 }

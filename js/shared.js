@@ -14,7 +14,7 @@ if (!guest) {
 }
 const seen = !!st.seen;   // true when this device has opened Paddleton before
 let muted = st.muted !== undefined ? !!st.muted : (() => { try { return !!JSON.parse(localStorage.getItem('paddleton.v1') || '{}').muted; } catch (e) { return false; } })();
-function save() { try { localStorage.setItem(KEY, JSON.stringify({ guest, muted, seen: true })); } catch (e) {} }
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ guest, muted, seen: true, refDone: st.refDone ? 1 : 0 })); } catch (e) {} }
 save();
 
 const tgApp = () => window.Telegram && window.Telegram.WebApp;
@@ -43,8 +43,8 @@ function loadBoard(el, game, opts) {
   el.innerHTML = '<p class="sub">Loading…</p>';
   return api('GET', null, game).then(res => {
     const top = opts.limit ? res.top.slice(0, opts.limit) : res.top;
-    const slots = opts.slots === undefined ? 100 : opts.slots;
-    el.innerHTML = (top.length ? '' : '<p class="sub">' + esc(opts.empty || 'No scores yet. Be the first.') + '</p>') + boardRows(top, opts.empty, slots) + (res.me && !res.top.some(e => e.me) ? `<p class="sub">Your rank: #${res.me.rank} with ${res.me.score.toLocaleString()} pts</p>` : '');
+    const slots = opts.slots || 0;
+    el.innerHTML = boardRows(top, opts.empty, slots) + (res.me && !res.top.some(e => e.me) ? `<p class="sub">Your rank: #${res.me.rank} with ${res.me.score.toLocaleString()} pts</p>` : '');
     return res;
   }).catch(() => { el.innerHTML = '<p class="sub">The leaderboard needs the deployed version of Paddleton. Your scores are still saved on this device.</p>'; });
 }
@@ -66,15 +66,30 @@ function toast(t) {
   if (!e) { e = document.createElement('div'); e.id = 'ptoast'; document.body.appendChild(e); }
   e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 2400);
 }
-const BOT_LINK = 'https://t.me/PaddletongameBot/play';
-function share(text) {
-  const tg = tgApp();
-  if (tg && tg.initData && tg.openTelegramLink) { tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(BOT_LINK) + '&text=' + encodeURIComponent(text)); return; }
-  if (navigator.share) { navigator.share({ title: 'Paddleton', text, url: BOT_LINK }).catch(() => {}); return; }
-  const full = text + ' ' + BOT_LINK;
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(full).then(() => toast('Invite copied. Paste it to a friend.')).catch(() => toast(BOT_LINK));
-  else toast(BOT_LINK);
+const BASE_LINK = 'https://t.me/PaddletongameBot/play';
+// Each Telegram player has a personal invite link; friends who join through it earn both of them bonus points.
+function myId() { const u = tgApp() && tgApp().initDataUnsafe && tgApp().initDataUnsafe.user; return u && u.id ? String(u.id) : ''; }
+const inviteLink = () => (myId() ? BASE_LINK + '?startapp=ref_' + myId() : BASE_LINK);
+function copy(text, msg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast(msg || 'Copied.')).catch(() => toast(text));
+  else toast(text);
 }
+function share(text) {
+  const tg = tgApp(), link = inviteLink();
+  if (tg && tg.initData && tg.openTelegramLink) { tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(text)); return; }
+  if (navigator.share) { navigator.share({ title: 'Paddleton', text, url: link }).catch(() => {}); return; }
+  copy(text + ' ' + link, 'Invite copied. Paste it to a friend.');
+}
+// If this player arrived through a friend's link, tell the server once.
+(function registerInvite() {
+  try {
+    const sp = tgApp() && tgApp().initDataUnsafe && tgApp().initDataUnsafe.start_param, m = /^ref_(\d{3,15})$/.exec(sp || '');
+    if (!m || !inTg() || m[1] === myId() || st.refDone) return;
+    st.refDone = 1;
+    fetch('/api/refer', { method: 'POST', headers: { 'content-type': 'application/json', 'x-init-data': tgApp().initData }, body: JSON.stringify({ ref: m[1] }) }).catch(() => { st.refDone = 0; }).then(() => { try { localStorage.setItem(KEY, JSON.stringify({ guest, muted, seen: true, refDone: 1 })); } catch (e) {} });
+  } catch (e) {}
+})();
+const inviteStats = () => fetch('/api/refer', { headers: { 'x-init-data': (tgApp() && tgApp().initData) || '' } }).then(r => { if (!r.ok) throw 0; return r.json(); });
 
 /* views: hub, dig, snake. Only one is on screen at a time. */
 const views = {};
@@ -86,7 +101,7 @@ function view(name) {
 }
 
 window.Paddle = {
-  guest, save, tgApp, inTg, tgName, esc, api, boardRows, fetchBests, loadBoard, nameField, toast, share, BOT_LINK, view, views,
+  guest, save, tgApp, inTg, tgName, esc, api, boardRows, fetchBests, loadBoard, nameField, toast, share, copy, inviteLink, inviteStats, BOT_LINK: BASE_LINK, view, views,
   isMuted: () => muted, returning: seen, displayName: () => (inTg() ? tgName() : guest.name), setMuted, onSound: f => soundListeners.push(f),
 };
 })();
