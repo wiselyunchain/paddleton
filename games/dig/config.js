@@ -12,4 +12,4 @@ const speedFor = i => Math.min(3.5, 2.6 + i * 0.04);
 const SPEED_CAP = 1.3;
 
 const STORE_KEY = 'paddleton.v1';                       // browser storage key for progress
-const BOT_LINK = 'https://t.me/PaddletongameBot/play';  // link used by the Share button
+const BOT_LINK = 'https://t.me/PaddletongameBot';  // link used by the Share button

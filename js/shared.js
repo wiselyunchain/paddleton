@@ -66,7 +66,7 @@ function toast(t) {
   if (!e) { e = document.createElement('div'); e.id = 'ptoast'; document.body.appendChild(e); }
   e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 2400);
 }
-const BASE_LINK = 'https://t.me/PaddletongameBot/play';
+const BASE_LINK = 'https://t.me/PaddletongameBot';
 // Each Telegram player has a personal invite link; friends who join through it earn both of them bonus points.
 function myId() { const u = tgApp() && tgApp().initDataUnsafe && tgApp().initDataUnsafe.user; return u && u.id ? String(u.id) : ''; }
 const inviteLink = () => (myId() ? BASE_LINK + '?startapp=ref_' + myId() : BASE_LINK);

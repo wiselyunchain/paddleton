@@ -106,7 +106,7 @@ Vercel Hobby runs `/api/cron` once a day (08:00 UTC). For exact times, create a 
 
 ## Invite links
 
-Every Telegram player gets `t.me/PaddletongameBot/play?startapp=ref_<their id>`. The inviter gets `REF_BONUS` points and the friend `WELCOME_BONUS` points when the friend finishes their first level.
+Every Telegram player gets `t.me/PaddletongameBot?startapp=ref_<their id>`. The inviter gets `REF_BONUS` points and the friend `WELCOME_BONUS` points when the friend finishes their first level.
 
 ## Bot commands
 
