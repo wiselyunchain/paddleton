@@ -270,7 +270,7 @@ $('sched').onclick = async () => {
 function playerRow(r, withRank) {
   return `<div class="item" data-id="${esc(r.id)}" data-name="${esc(r.name)}"><div class="top"><b>${withRank ? '#' + r.rank + ' ' : ''}${esc(r.name)} ${r.banned ? '<span class="tag bad">banned</span>' : ''}</b><span>${r.score !== undefined ? fmtNum(r.score) : 'Dig ' + fmtNum(r.dig) + ' · Snake ' + fmtNum(r.snake)}</span></div>
     <div class="note">${esc(r.id)}</div>
-    <div class="row"><button class="alt sm" data-a="rename">Rename</button><button class="alt sm" data-a="${r.banned ? 'unban' : 'ban'}">${r.banned ? 'Unban' : 'Ban'}</button><button class="danger sm" data-a="delete">Delete</button></div></div>`;
+    <div class="row"><button class="alt sm" data-a="xp">XP</button><button class="alt sm" data-a="rename">Rename</button><button class="alt sm" data-a="${r.banned ? 'unban' : 'ban'}">${r.banned ? 'Unban' : 'Ban'}</button><button class="danger sm" data-a="delete">Delete</button></div></div>`;
 }
 async function loadBoard() { say($('pmsg'), 'Loading…'); const r = await api('board', { game: $('bgame').value }); $('plist').innerHTML = r.rows.map(x => playerRow(x, true)).join('') || '<p class="note">No players yet.</p>'; say($('pmsg'), r.rows.length + ' players. Ban removes their scores and blocks new ones. Delete removes all their data.'); }
 async function loadRefs() { const r = await api('referrals'); $('refs').innerHTML = r.rows.length ? r.rows.map(x => `<div class="item"><div class="top"><b>${esc(x.name || x.id)}</b><span>${x.count} invited</span></div></div>`).join('') + `<p class="note">Inviter gets ${r.inviterReward} points (up to ${r.max} friends), the friend gets ${r.friendReward}. Pays out when the friend finishes their first level.</p>` : '<p class="note">No referrals yet.</p>'; }
@@ -282,6 +282,12 @@ $('plist').onclick = async e => {
     if (a === 'delete') { if (!confirm('Delete ALL data for ' + name + '? This cannot be undone.')) return; await api('delete', { id }); }
     else if (a === 'ban') { if (!confirm('Ban ' + name + '? Their scores are removed and they cannot post new ones.')) return; await api('ban', { id }); }
     else if (a === 'unban') await api('unban', { id });
+    else if (a === 'xp') {
+      const r = await api('progress', { id }), st = r.stats || {};
+      const txt = (r.enabled ? '' : 'Progression is OFF (PROGRESSION env var).\n') + name + '\nXP: ' + (st.xp || 0) + ' · games: ' + (st.plays || 0) + ' · streak: ' + (st.streak || 0) + '\nAchievements: ' + (r.achievements.join(', ') || 'none') + '\n\nLast awards:\n' + (r.ledger.map(x => new Date(x.ts).toLocaleString() + '  ' + (x.amt > 0 ? '+' : '') + x.amt + '  ' + x.type + ' ' + x.label).join('\n') || 'none') + '\n\nAdd or remove XP? Enter a number (e.g. 50 or -50), or leave empty to close:';
+      const v = prompt(txt, ''); if (v && Number(v)) { const why = prompt('Reason (saved in the history):', 'Admin adjustment'); await api('xp_adjust', { id, amt: Number(v), reason: why || 'Admin adjustment' }); alert('Done.'); }
+      return;
+    }
     else { const n = prompt('New display name for this player (leave empty to remove the override):', name); if (n === null) return; await api('rename', { id, name: n }); }
     it.style.opacity = .4; setTimeout(() => (document.activeElement && 0) || ($('fq').value && $('fq').value.length > 1 ? $('fgo').onclick() : loadBoard()), 300);
   } catch (err) { alert(err.message); }

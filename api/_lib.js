@@ -84,7 +84,7 @@ const clearScoresCmds = id => [['ZREM', BOARD.dig, id], ['ZREM', BOARD.snake, id
 async function clearScores(id) { await redis(clearScoresCmds(id)); }
 // Removes everything we hold about a player (used for "delete my data" and the admin Delete button).
 async function deletePlayer(id) {
-  const cmds = [...clearScoresCmds(id), ['HDEL', 'names', id], ['HDEL', 'nameov', id]];
+  const cmds = [...clearScoresCmds(id), ['HDEL', 'names', id], ['HDEL', 'nameov', id], ['DEL', 'p:stats:' + id], ['DEL', 'p:ach:' + id], ['DEL', 'p:ledger:' + id], ['ZREM', 'p:xp', id]];
   if (id.startsWith('tg:')) { const n = id.slice(3); cmds.push(['SREM', USERS, n], ['HDEL', NAMES, n], ['ZREM', SEEN, n], ['HDEL', JOINED, n], ['HDEL', 'refby', n], ['HDEL', 'refcounts', n]); }
   await redis(cmds);
 }

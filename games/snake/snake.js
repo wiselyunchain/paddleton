@@ -125,7 +125,7 @@ function win() {
 }
 function post(res, body) {
   P.api('POST', Object.assign({ name: P.guest.name, gid: P.guest.id }, body), 'snake')
-    .then(r => { res.status = 'ok'; res.rank = r.rank; res.total = r.total; return P.api('GET', null, 'snake').then(b => { res.top = b.top; paint(res); }); })
+    .then(r => { res.status = 'ok'; P.showProgress(r.progress); res.rank = r.rank; res.total = r.total; return P.api('GET', null, 'snake').then(b => { res.top = b.top; paint(res); }); })
     .catch(() => { res.status = 'offline'; paint(res); });
 }
 

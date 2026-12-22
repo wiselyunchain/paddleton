@@ -2,6 +2,7 @@
 // Env vars: KV_REST_API_URL + KV_REST_API_TOKEN (or UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN),
 // and optionally BOT_TOKEN (your Telegram bot token) so Telegram players are identified securely.
 const { redis, hasRedis, telegramUser, touchCmds, BOARD, allow, day, ipOf, logError, rewardReferral } = require('./_lib');
+const Progress = require('./_progress/engine');
 
 const LEVELS = 50;
 const SNAKE_MULT = { slow: 1, normal: 1.25, fast: 1.5 };   // points per bite scale with the speed the player chose
@@ -26,6 +27,10 @@ async function afterScore(who, game) {
   const k = 'stat:clears:' + game + ':' + day();
   await redis([['INCR', k], ['EXPIRE', k, '3500000']]).catch(() => {});
   if (who.id.startsWith('tg:')) await rewardReferral(who.id.slice(3)).catch(() => {});
+}
+// Progression never blocks a score: any failure here is logged and the score response goes out without it.
+async function progress(who, game, body, pts, pb, rank) {
+  try { return await Progress.award(who, { game, sid: body.sid, pts, pb, rank }); } catch (e) { await logError('progress', e); return null; }
 }
 const minute = () => Math.floor(Date.now() / 60000);
 
@@ -67,12 +72,13 @@ module.exports = async (req, res) => {
         let [vals] = await redis([['HVALS', key]]);
         if (!vals.length) { const [oldScore] = await redis([['ZSCORE', BOARD.snake, who.id]]); if (oldScore !== null) await redis([['HSET', key, 'endless', String(oldScore)]]); }
         const [old] = await redis([['HGET', key, field]]);
+        const pb = old !== null && pts > Number(old);
         if (old === null || pts > Number(old)) await redis([['HSET', key, field, String(pts)]]);
         [vals] = await redis([['HVALS', key]]);
         const total = vals.reduce((a, v) => a + Number(v), 0);
         const [, , rank] = await redis([['ZADD', BOARD.snake, String(total), who.id], ['HSET', 'names', who.id, name], ['ZREVRANK', BOARD.snake, who.id]]);
         await afterScore(who, 'snake');
-        return res.status(200).json({ rank: rank + 1, total, score: pts });
+        return res.status(200).json({ rank: rank + 1, total, score: pts, progress: await progress(who, 'snake', body, pts, pb, rank + 1) });
       }
       const level = Number(body.level), stars = Number(body.stars);
       if (!Number.isInteger(level) || level < 0 || level >= LEVELS) return res.status(400).json({ error: 'bad level' });
@@ -80,12 +86,13 @@ module.exports = async (req, res) => {
       if (!Number.isFinite(secs) || secs < 8 || secs > 7200) return res.status(400).json({ error: 'bad time' });
       const pts = levelScore(level, stars, Math.round(secs));
       const [old] = await redis([['HGET', 'best:' + who.id, String(level)]]);
+      const pb = !!old && pts > Number(old);
       if (!old || pts > Number(old)) await redis([['HSET', 'best:' + who.id, String(level), String(pts)]]);
       const [vals] = await redis([['HVALS', 'best:' + who.id]]);
       const total = vals.reduce((a, v) => a + Number(v), 0);
       const [, , rank] = await redis([['ZADD', BOARD.dig, String(total), who.id], ['HSET', 'names', who.id, name], ['ZREVRANK', BOARD.dig, who.id]]);
       await afterScore(who, 'dig');
-      return res.status(200).json({ rank: rank + 1, total, score: pts });
+      return res.status(200).json({ rank: rank + 1, total, score: pts, progress: await progress(who, 'dig', body, pts, pb, rank + 1) });
     }
     if (req.method === 'GET') {
       const who = identify(req, null);

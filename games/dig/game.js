@@ -209,7 +209,7 @@ function win(){
   if (pts>(scores[levelIdx]||0)) scores[levelIdx]=pts;
   save();
   lastResult={pts,status:'sending'};
-  api('POST',{level:levelIdx,stars,secs,name:guest.name,gid:guest.id}).then(res=>{ lastResult.status='ok'; lastResult.rank=res.rank; lastResult.total=res.total; paintRank(); return api('GET').then(b=>{ lastResult.top=b.top; paintRank(); }); }).catch(()=>{ lastResult.status='offline'; paintRank(); });
+  api('POST',{level:levelIdx,stars,secs,name:guest.name,gid:guest.id}).then(res=>{ lastResult.status='ok'; Paddle.showProgress(res.progress); lastResult.rank=res.rank; lastResult.total=res.total; paintRank(); return api('GET').then(b=>{ lastResult.top=b.top; paintRank(); }); }).catch(()=>{ lastResult.status='offline'; paintRank(); });
   setTimeout(()=>showWin(stars,pts,secs),700);
 }
 /* ---------- leaderboard ---------- */

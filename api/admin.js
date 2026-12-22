@@ -2,6 +2,7 @@
 // One password-protected endpoint; the page sends { action, ... }.
 const { redis, tg, adminAuth, USERS, NAMES, SEEN, JOINED, BOARD, REF_BONUS, WELCOME_BONUS, REF_MAX, day, logError, deletePlayer, clearScores, validContent, sendOne, sendMany, SEGMENTS, nameOf } = require('./_lib');
 
+const Progress = require('./_progress/engine');
 const PID = /^(tg|g):[A-Za-z0-9]{1,40}$/;
 const ok = (res, o) => res.status(200).json(o || { ok: true });
 const bad = (res, msg) => res.status(400).json({ error: msg });
@@ -65,6 +66,11 @@ module.exports = async (req, res) => {
         await redis(nm ? [['HSET', 'nameov', id, nm], ['HSET', 'names', id, nm]] : [['HDEL', 'nameov', id]]);
       }
       return ok(res);
+    }
+    if (b.action === 'progress' || b.action === 'xp_adjust') {
+      const id = String(b.id || ''); if (!PID.test(id)) return bad(res, 'Unknown player id.');
+      if (b.action === 'xp_adjust') { const amt = Math.round(Number(b.amt)); if (!Number.isFinite(amt) || !amt || Math.abs(amt) > 5000) return bad(res, 'Amount must be between -5000 and 5000.'); await Progress.adjust(id, amt, b.reason); }
+      return ok(res, Object.assign({ enabled: Progress.enabled() }, await Progress.adminInfo(id)));
     }
     if (b.action === 'referrals') {
       const [fl] = await redis([['HGETALL', 'refcounts']]); const rows = pairs(fl).sort((x, y) => y[1] - x[1]).slice(0, 25);

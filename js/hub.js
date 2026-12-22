@@ -10,16 +10,51 @@ function render() {
   const back = !!(P.returning || cleared || sb);
   el.innerHTML = `<div class="hubpage"><div class="card home">
     <p class="welcome">${back ? 'Welcome back' : 'Welcome'}, <b>${P.esc(P.displayName())}</b></p>
+    <div id="xpStrip" class="xpstrip" hidden></div>
     <div class="brand"><h1>PADDLE<em>TON</em></h1><p class="sub">Pixel arcade games. Play, climb the board, challenge your friends.</p></div>
     <div class="menu">
       <p class="lab">Choose a game</p>
       <button class="game" data-game="dig"><b>Dig Breaker</b><span>Carve craters, catch power-ups. 50 levels.</span><em>${cleared ? cleared + '/50 cleared' : 'New'}</em></button>
       <button class="game" data-game="snake"><b>Snake</b><span>The Nokia classic. 20 levels plus endless.</span><em>${snCleared ? snCleared + '/20 levels' : sb ? 'Best ' + sb.toLocaleString() : 'New'}</em></button>
       <button class="btn alt" data-act="board">Leaderboard · all games</button>
+      <button class="btn alt" data-act="profile" id="profBtn" hidden>Profile · achievements · daily challenges</button>
     </div>
     ${P.inTg() ? '<button class="btn alt" data-act="invite">Invite friends · earn points</button>' : ''}
     <div class="grid2"><button class="btn alt" data-act="share">Share</button><button class="btn alt" data-act="sound">Sound: ${P.isMuted() ? 'Off' : 'On'}</button></div>
   </div></div>`;
+}
+function paintStrip() {
+  P.profile().then(p => {
+    if (!p || !p.enabled || !document.getElementById('xpStrip')) return;
+    const s = document.getElementById('xpStrip'), l = p.level;
+    s.hidden = false; document.getElementById('profBtn').hidden = false;
+    s.innerHTML = `<div class="t"><b>Level ${l.n} · ${P.esc(l.name)}</b><span>${p.xp.toLocaleString()} XP</span></div><div class="xpbar"><i style="width:${l.pct}%"></i></div>`;
+  });
+}
+function renderProfile() {
+  el.innerHTML = '<div class="hubpage"><div class="card"><h2>Profile</h2><p class="sub">Loading…</p></div></div>';
+  P.profile(true).then(p => {
+    if (!p || !p.enabled) { el.innerHTML = '<div class="hubpage"><div class="card"><h2>Profile</h2><p class="sub">Profiles are coming soon.</p><div class="row"><button class="btn alt" data-act="home">Back</button></div></div></div>'; return; }
+    const l = p.level, nx = l.next ? `${(l.next.at - p.xp).toLocaleString()} XP to Level ${l.next.n} (${P.esc(l.next.name)})` : 'Top level reached';
+    const game = { dig: 'Dig Breaker', snake: 'Snake' };
+    el.innerHTML = `<div class="hubpage"><div class="card">
+      <h2>${P.esc(P.displayName() || p.name)}</h2>
+      <div class="xpstrip"><div class="t"><b>Level ${l.n} · ${P.esc(l.name)}</b><span>${p.xp.toLocaleString()} XP</span></div><div class="xpbar"><i style="width:${l.pct}%"></i></div><span class="sub">${nx}</span></div>
+      <div class="statgrid">
+        <div class="stat2"><b>${p.games.total}</b><span>games played</span></div>
+        <div class="stat2"><b>${p.rank ? '#' + p.rank : '-'}</b><span>global rank</span></div>
+        <div class="stat2"><b>${p.streak}</b><span>day streak</span></div>
+        <div class="stat2"><b>${p.games.pbs}</b><span>personal bests</span></div>
+        ${p.games.by.map(g => `<div class="stat2"><b>${g.score.toLocaleString()}</b><span>${game[g.id] || g.id} · ${g.plays} plays</span></div>`).join('')}
+      </div>
+      <p class="lab">Daily challenges</p>
+      <div class="plist">${p.challenges.map(c => `<div class="chal ${c.done ? 'done' : ''}"><div><b>${P.esc(c.title)}</b> <span class="sub">· ${c.difficulty} · +${c.xp} XP</span><div class="xpbar"><i style="width:${Math.round(c.progress / c.target * 100)}%"></i></div></div><span>${c.done ? 'Done' : c.progress + '/' + c.target}</span></div>`).join('')}</div>
+      <p class="sub">New challenges every day at 00:00 UTC.</p>
+      <p class="lab">Achievements · ${p.achievements.filter(a => a.unlocked).length}/${p.achievements.length}${p.hiddenLeft ? ' + ' + p.hiddenLeft + ' hidden' : ''}</p>
+      <div class="plist">${p.achievements.map(a => `<div class="ach ${a.unlocked ? 'on' : ''}"><span class="ic">${a.unlocked ? P.esc(a.icon) : '?'}</span><div><b>${P.esc(a.name)}</b><br><span class="sub">${P.esc(a.desc)} · +${a.xp} XP</span></div></div>`).join('')}</div>
+      <div class="row"><button class="btn alt" data-act="home">Back</button></div></div></div>`;
+    el.scrollTop = 0;
+  });
 }
 function renderBoard() {
   el.innerHTML = `<div class="hubpage"><div class="card"><h2>Leaderboard</h2><p class="sub">All games: your Dig Breaker points plus your best Snake run.</p>
@@ -44,12 +79,13 @@ el.addEventListener('click', e => {
   const g = e.target.closest('[data-game]'); if (g) { P.view(g.dataset.game); return; }
   const b = e.target.closest('[data-act]'); if (!b) return;
   if (b.dataset.act === 'board') renderBoard();
+  if (b.dataset.act === 'profile') renderProfile();
   if (b.dataset.act === 'invite') renderInvite();
   if (b.dataset.act === 'copylink') P.copy(P.inviteLink(), 'Link copied.');
-  if (b.dataset.act === 'home') { render(); el.scrollTop = 0; }
+  if (b.dataset.act === 'home') { render(); paintStrip(); el.scrollTop = 0; }
   if (b.dataset.act === 'sound') { P.setMuted(!P.isMuted()); b.textContent = 'Sound: ' + (P.isMuted() ? 'Off' : 'On'); }
   if (b.dataset.act === 'share') P.share('Play Dig Breaker, Snake and more on Paddleton. Can you top the leaderboard?');
 });
-P.views.hub = { enter() { render(); el.scrollTop = 0; } };
+P.views.hub = { enter() { render(); paintStrip(); el.scrollTop = 0; } };
 P.view('hub');
 })();

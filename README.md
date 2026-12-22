@@ -111,3 +111,15 @@ Every Telegram player gets `t.me/PaddletongameBot?startapp=ref_<their id>`. The 
 ## Bot commands
 
 /start, /play, /help, /leaderboard, /id, /deleteme (deletes the player's data). Normal messages go to the Inbox tab.
+
+## Progression (XP, levels, achievements, daily challenges)
+
+Off by default. Turn it on with the environment variable `PROGRESSION` = `on` (any other value is off). Turning it off hides the XP bar and Profile button and stops awards. Nothing else changes, and all data is kept.
+
+- Config: `api/_progress/config.js` holds XP values, daily caps, level table, achievements and the daily challenge pool. Add a game id to `GAMES`, a row to `LEVELS`, or an entry to `ACHIEVEMENTS` / `CHALLENGES`; no engine changes needed.
+- Optional env vars: `XP_SESSION`, `XP_PB`, `XP_NEWGAME`, `CAP_SESSION`, `CAP_PB`, `LEVEL_BEYOND`, `ACH_RANK`.
+- XP is only awarded on the server, after a score passes the normal checks. Each run id pays once. Daily caps limit farming.
+- Redis keys (all new, all start with `p:`): `p:stats:{id}`, `p:ach:{id}`, `p:ledger:{id}`, `p:day:{id}:{date}`, `p:dc:{date}:{id}`, `p:seen:*`, `p:xp`.
+- Admin, Players tab, "XP" button: see a player's XP, achievements and last awards, and add or remove XP (logged).
+- Rollback: set `PROGRESSION` to off and redeploy. To wipe progression completely, delete the keys starting with `p:` in the Upstash Data Browser.
+- Staging: create a second Upstash database and a Vercel preview with its keys, set `PROGRESSION=on` there, and test before production.

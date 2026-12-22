@@ -145,3 +145,27 @@ h2{font-family:var(--font-d);font-size:15px;line-height:1.4;margin:0}
 .sinfo span[hidden]{display:none}
 
 .invlink{background:#1c1e22;border-radius:6px;padding:12px;font-size:14px;line-height:1.4;word-break:break-all;user-select:all;-webkit-user-select:all}
+
+/* progression */
+#pmodal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
+#pmodal[hidden]{display:none}
+.pm-card{background:var(--panel);border:2px solid var(--accent);border-radius:6px;padding:20px;max-width:340px;width:100%;display:flex;flex-direction:column;gap:14px;text-align:center}
+.pm-lv{font-family:var(--font-d);font-size:11px;color:var(--accent);letter-spacing:.12em}
+.pm-big{font-family:var(--font-d);font-size:15px;line-height:1.4}
+.pm-row{display:flex;gap:12px;align-items:center;text-align:left;background:var(--panel-2);border-radius:4px;padding:10px;font-size:14px;line-height:1.4}
+.pm-ic{font-size:22px;width:34px;text-align:center;color:var(--accent)}
+.xpbar{height:10px;background:var(--panel-2);border:1px solid var(--line);border-radius:2px;overflow:hidden}
+.xpbar i{display:block;height:100%;background:var(--accent)}
+.xpstrip{display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 12px;text-align:left}
+.xpstrip .t{display:flex;justify-content:space-between;font-size:13px}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat2{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px}
+.stat2 b{display:block;font-family:var(--font-d);font-size:13px;margin-bottom:4px}
+.stat2 span{font-size:12px;color:var(--mute)}
+.chal,.ach{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px;font-size:13px;line-height:1.4;text-align:left}
+.chal.done,.ach.on{border-color:var(--accent)}
+.ach:not(.on){opacity:.5}
+.chal>div,.ach>div{flex:1}
+.chal .xpbar{margin-top:6px;height:7px}
+.ach .ic{font-size:20px;width:30px;text-align:center;color:var(--accent)}
+.plist{display:flex;flex-direction:column;gap:8px}

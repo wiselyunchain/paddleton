@@ -22,10 +22,11 @@ const inTg = () => !!(tgApp() && tgApp().initData);
 function tgName() { const u = tgApp() && tgApp().initDataUnsafe && tgApp().initDataUnsafe.user; return u ? (u.username ? '@' + u.username : (u.first_name || 'Player')) : ''; }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+const runId = () => { try { return Array.from(crypto.getRandomValues(new Uint8Array(10)), b => b.toString(16).padStart(2, '0')).join(''); } catch (e) { return String(Math.random()).slice(2, 14) + Date.now(); } };
 function api(method, body, game, bests) {
   const h = { 'content-type': 'application/json', 'x-init-data': (tgApp() && tgApp().initData) || '', 'x-guest-id': guest.id };
   const url = '/api/scores' + (method === 'GET' && game ? '?game=' + encodeURIComponent(game) + (bests ? '&bests=1' : '') : '');
-  const b = body ? JSON.stringify(Object.assign({ game }, body)) : undefined;
+  const b = body ? JSON.stringify(Object.assign({ game }, method === 'POST' ? { sid: runId() } : {}, body)) : undefined;
   return fetch(url, { method, headers: h, body: b }).then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); });
 }
 // slots: show this many rows in total; ranks nobody has reached yet appear as dimmed "Open spot" rows (the full boards hold 100)
@@ -91,6 +92,29 @@ function share(text) {
 })();
 const inviteStats = () => fetch('/api/refer', { headers: { 'x-init-data': (tgApp() && tgApp().initData) || '' } }).then(r => { if (!r.ok) throw 0; return r.json(); });
 
+/* progression: XP, levels, achievements, daily challenges. The server decides everything; this only displays it. */
+let profCache = null;
+function profile(force) {
+  if (!force && profCache && Date.now() - profCache.at < 30000) return profCache.p;
+  const p = fetch('/api/profile', { headers: { 'x-init-data': (tgApp() && tgApp().initData) || '', 'x-guest-id': guest.id } })
+    .then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => ({ enabled: false }));
+  profCache = { at: Date.now(), p }; return p;
+}
+function showProgress(p) {
+  if (!p || !p.gained && !(p.achievements || []).length) return;
+  profCache = null;
+  const big = p.leveledUp || (p.achievements || []).length || (p.challenges || []).length;
+  if (!big) { toast('+' + p.gained + ' XP'); return; }
+  let m = document.getElementById('pmodal');
+  if (!m) { m = document.createElement('div'); m.id = 'pmodal'; document.body.appendChild(m); }
+  const lines = [];
+  if (p.leveledUp) lines.push(`<div class="pm-lv">LEVEL UP</div><div class="pm-big">Level ${p.level.n}: ${esc(p.level.name)}</div>`);
+  (p.achievements || []).forEach(a => lines.push(`<div class="pm-row"><span class="pm-ic">${esc(a.icon)}</span><span><b>Achievement: ${esc(a.name)}</b><br>+${a.xp} XP</span></div>`));
+  (p.challenges || []).forEach(c => lines.push(`<div class="pm-row"><span class="pm-ic">✔</span><span><b>Daily challenge done</b><br>${esc(c.title)} · +${c.xp} XP</span></div>`));
+  m.innerHTML = `<div class="pm-card">${lines.join('')}<p class="sub">+${p.gained} XP total · ${p.xp.toLocaleString()} XP</p><button class="btn" id="pmOk">Nice</button></div>`;
+  m.hidden = false; m.querySelector('#pmOk').onclick = () => { m.hidden = true; };
+}
+
 /* views: hub, dig, snake. Only one is on screen at a time. */
 const views = {};
 function view(name) {
@@ -101,7 +125,7 @@ function view(name) {
 }
 
 window.Paddle = {
-  guest, save, tgApp, inTg, tgName, esc, api, boardRows, fetchBests, loadBoard, nameField, toast, share, copy, inviteLink, inviteStats, BOT_LINK: BASE_LINK, view, views,
+  guest, save, tgApp, inTg, tgName, esc, api, boardRows, fetchBests, loadBoard, nameField, toast, share, copy, profile, showProgress, inviteLink, inviteStats, BOT_LINK: BASE_LINK, view, views,
   isMuted: () => muted, returning: seen, displayName: () => (inTg() ? tgName() : guest.name), setMuted, onSound: f => soundListeners.push(f),
 };
 })();
