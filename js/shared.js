@@ -101,24 +101,30 @@ function profile(force) {
   profCache = { at: Date.now(), p }; return p;
 }
 function showProgress(p) {
-  if (!p || !p.gained && !(p.achievements || []).length) return;
+  if (!p || (!p.gained && !(p.achievements || []).length)) return;
   profCache = null;
-  const big = p.leveledUp || (p.achievements || []).length || (p.challenges || []).length;
-  if (!big) { toast('+' + p.gained + ' XP'); return; }
+  const big = p.leveledUp || (p.achievements || []).length || (p.challenges || []).length, l = p.level;
+  const bar = `<div class="xpbar"><i style="width:${l.pct}%"></i></div><span class="sub">Level ${l.n} · ${esc(l.name)} · ${p.xp.toLocaleString()} XP</span>`;
+  if (!big) {
+    let b = document.getElementById('pbanner');
+    if (!b) { b = document.createElement('div'); b.id = 'pbanner'; document.body.appendChild(b); }
+    b.innerHTML = `<b>+${p.gained} XP</b><span class="sub">${(p.awards || []).map(a => esc(a.label)).join(' · ')}</span>${bar}`;
+    b.hidden = false; clearTimeout(showProgress.t); showProgress.t = setTimeout(() => { b.hidden = true; }, 4500); return;
+  }
   let m = document.getElementById('pmodal');
   if (!m) { m = document.createElement('div'); m.id = 'pmodal'; document.body.appendChild(m); }
   const lines = [];
-  if (p.leveledUp) lines.push(`<div class="pm-lv">LEVEL UP</div><div class="pm-big">Level ${p.level.n}: ${esc(p.level.name)}</div>`);
+  if (p.leveledUp) lines.push(`<div class="pm-lv">LEVEL UP</div><div class="pm-big">Level ${l.n}: ${esc(l.name)}</div>`);
   (p.achievements || []).forEach(a => lines.push(`<div class="pm-row"><span class="pm-ic">${esc(a.icon)}</span><span><b>Achievement: ${esc(a.name)}</b><br>+${a.xp} XP</span></div>`));
   (p.challenges || []).forEach(c => lines.push(`<div class="pm-row"><span class="pm-ic">✔</span><span><b>Daily challenge done</b><br>${esc(c.title)} · +${c.xp} XP</span></div>`));
-  m.innerHTML = `<div class="pm-card">${lines.join('')}<p class="sub">+${p.gained} XP total · ${p.xp.toLocaleString()} XP</p><button class="btn" id="pmOk">Nice</button></div>`;
+  m.innerHTML = `<div class="pm-card">${lines.join('')}<b>+${p.gained} XP earned</b>${bar}<button class="btn" id="pmOk">Nice</button></div>`;
   m.hidden = false; m.querySelector('#pmOk').onclick = () => { m.hidden = true; };
 }
 
 /* views: hub, dig, snake. Only one is on screen at a time. */
 const views = {};
 function view(name) {
-  for (const k of ['hub', 'dig', 'snake']) { const el = document.getElementById(k); if (el) el.hidden = k !== name; }
+  document.querySelectorAll('.view').forEach(el => { el.hidden = el.id !== name; });
   document.body.dataset.view = name;
   if (views[name] && views[name].enter) views[name].enter();
   Object.keys(views).forEach(k => { if (k !== name && views[k].leave) views[k].leave(); });

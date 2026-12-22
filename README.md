@@ -123,3 +123,14 @@ Off by default. Turn it on with the environment variable `PROGRESSION` = `on` (a
 - Admin, Players tab, "XP" button: see a player's XP, achievements and last awards, and add or remove XP (logged).
 - Rollback: set `PROGRESSION` to off and redeploy. To wipe progression completely, delete the keys starting with `p:` in the Upstash Data Browser.
 - Staging: create a second Upstash database and a Vercel preview with its keys, set `PROGRESSION=on` there, and test before production.
+
+## Platform UI and adding a game
+
+The home screen is built from `GET /api/games`, which reads `api/_games.js`. Bottom navigation: Home, Rankings, Challenges, Profile. Colours live at the top of `css/hub.css`.
+
+To add a game:
+1. Add an entry to `api/_games.js` (id, title, tagline, description, colours, pixel icon).
+2. Add its board in `api/_lib.js` (`BOARD`) and its id in `api/_progress/config.js` (`GAMES`), and teach `api/scores.js` its score rules.
+3. Add the game's code and a `<div id="yourid" class="view" hidden>` in `index.html`, and register `Paddle.views.yourid`.
+
+A game listed in the registry but without a client view shows "Coming soon" instead of launching.

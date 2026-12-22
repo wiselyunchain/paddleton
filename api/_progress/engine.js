@@ -92,7 +92,7 @@ async function profile(who) {
   let rank = null; if (total > 0) { const [c] = await redis([['ZCOUNT', 'lb:all', '(' + total, '+inf']]); rank = Number(c) + 1; }
   const xp = Math.max(0, Number(s.xp || 0));
   const last = s.last, streak = last === d || last === day(Date.now() - 864e5) ? Number(s.streak || 0) : 0;
-  return { enabled: true, name: name || who.name || 'Player', xp, level: levelInfo(xp), streak, rank, total,
+  return { enabled: enabled(), name: name || who.name || 'Player', xp, level: levelInfo(xp), streak, rank, total,
     games: { total: Number(s.plays || 0), pbs: Number(s.pbs || 0), by: C.GAMES.map(g => ({ id: g, plays: Number(s['g:' + g] || 0), score: g === 'dig' ? Number(dig || 0) : Number(snake || 0) })) },
     achievements: C.ACHIEVEMENTS.filter(a => !a.hidden || have[a.id]).map(a => ({ id: a.id, name: a.name, desc: a.desc, icon: a.icon, xp: a.xp, unlocked: !!have[a.id], hidden: !!a.hidden })),
     hiddenLeft: C.ACHIEVEMENTS.filter(a => a.hidden && !have[a.id]).length,

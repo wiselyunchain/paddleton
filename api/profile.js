@@ -4,7 +4,6 @@ const E = require('./_progress/engine');
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  if (!E.enabled()) return res.status(200).json({ enabled: false });
   if (!hasRedis()) return res.status(503).json({ error: 'storage is not configured' });
   try {
     let who = telegramUser(req.headers['x-init-data']);
