@@ -14,9 +14,11 @@ el.innerHTML = '<div class="h-main" id="hMain"></div><nav class="h-nav" aria-lab
 const main = document.getElementById('hMain');
 
 /* ---------- helpers ---------- */
-const art = g => { const rows = g.art.icon, w = rows[0].length, h = rows.length, col = { a: g.art.from, d: g.art.to, w: '#fff' }; let r = '';
+const art = g => { if (g.logo) return `<img class="h-logo" src="${esc(g.logo)}" alt="${esc(g.title)} logo" width="512" height="512">`;
+  const rows = g.art.icon, w = rows[0].length, h = rows.length, col = { a: g.art.from, d: g.art.to, w: '#fff' }; let r = '';
   rows.forEach((row, y) => [...row].forEach((c, x) => { if (col[c]) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${col[c]}"/>`; }));
   return `<svg viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" role="img" aria-label="${esc(g.title)}">${r}</svg>`; };
+const logo = g => g.logo ? `<img class="h-logo" src="${esc(g.logo)}" alt="${esc(g.title)}" draggable="false">` : art(g);
 const colors = g => `--c1:${g.art.from}66;--c2:${g.art.to}66`;
 const playable = g => !!P.views[g.id];
 const skel = (n, h) => Array.from({ length: n }, () => `<div class="h-skel" style="height:${h}px"></div>`).join('');
@@ -40,8 +42,9 @@ function homeGames() {
   if (!S.games) return skel(1, 230) + skel(2, 84);
   if (!S.games.length) return state('No games yet', 'New games will appear here.');
   const f = S.games.find(g => g.featured) || S.games[0], rest = S.games.filter(g => g !== f);
-  const card = g => `<button class="h-game" style="${colors(g)}" data-game="${g.id}"><span class="ic">${art(g)}</span><span class="t"><b>${esc(g.title)}</b><span>${esc(g.tagline)}</span><span>${esc(g.meta || '')}${g.players ? ' · ' + nf(g.players) + ' players' : ''}</span></span><span class="h-go">›</span></button>`;
-  return `<button class="h-feat" style="${colors(f)}" data-game="${f.id}"><span class="h-badge">Featured</span><span class="pic">${art(f)}</span><span class="txt"><b class="h-title">${esc(f.title)}</b><span class="sub">${esc(f.tagline)}</span><span class="h-tags"><span class="h-tag">${esc(f.meta || '')}</span>${f.players ? `<span class="h-tag">${nf(f.players)} players</span>` : ''}</span></span></button>
+  const card = g => `<button class="h-game" style="${colors(g)}" data-game="${g.id}"><span class="ic">${logo(g)}</span><span class="t"><b>${esc(g.title)}</b><span>${esc(g.tagline)}</span></span><span class="h-go">›</span></button>`;
+  return `<div class="h-feat" style="${colors(f)}"><span class="h-badge">Featured</span><span class="pic">${logo(f)}</span><div class="txt"><b class="h-title">${esc(f.title)}</b><span class="sub">${esc(f.tagline)}</span>
+      <div class="grid2"><button class="h-primary" data-play="${f.id}">${playable(f) ? 'Play now' : 'Coming soon'}</button><button class="h-second" data-game="${f.id}">Details</button></div></div></div>
     <div class="h-sec"><h3>All games</h3></div><div class="plist">${[f].concat(rest).map(card).join('')}</div>`;
 }
 function renderHome() {
@@ -60,7 +63,7 @@ function renderHome() {
 /* ---------- Game details ---------- */
 function renderDetail(id) {
   const g = gameById(id); if (!g) { S.sub = null; return render(); }
-  main.innerHTML = `<button class="h-back" data-act="back">‹ Home</button><div class="h-banner" style="${colors(g)}">${art(g)}</div>
+  main.innerHTML = `<button class="h-back" data-act="back">‹ Home</button><div class="h-banner" style="${colors(g)}">${logo(g)}</div>
     <div><h2 class="h-title">${esc(g.title)}</h2><p class="sub" style="margin-top:8px">${esc(g.description)}</p></div>
     <div class="h-stats" id="gStats">${skel(3, 62)}</div><div id="gTop"></div>
     <button class="h-primary" data-play="${g.id}">${playable(g) ? 'Play' : 'Coming soon'}</button>
@@ -144,7 +147,7 @@ function launch(id) {
   if (!playable(g)) { P.toast(g.title + ' is coming soon.'); return; }
   let l = document.getElementById('hlaunch');
   if (!l) { l = document.createElement('div'); l.id = 'hlaunch'; document.body.appendChild(l); }
-  l.innerHTML = `<div style="width:96px;height:96px">${art(g)}</div><b class="h-title">${esc(g.title)}</b><div class="bar"><i></i></div>`; l.hidden = false;
+  l.innerHTML = `<div style="width:96px;height:96px">${logo(g)}</div><b class="h-title">${esc(g.title)}</b><div class="bar"><i></i></div>`; l.hidden = false;
   setTimeout(() => { P.view(id); l.hidden = true; }, 650);
 }
 el.addEventListener('click', e => {

@@ -40,15 +40,20 @@
 /* games */
 .h-art{width:100%;display:block;image-rendering:pixelated}
 .h-feat{border-radius:20px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(135deg,var(--c1),var(--c2));text-align:left;padding:0;display:flex;flex-direction:column;position:relative}
-.h-feat .pic{height:150px;display:flex;align-items:center;justify-content:center;background:rgba(23,25,35,.55);padding:14px}
-.h-feat .pic svg{height:100%;width:auto}
+.h-feat .txt .h-title{font-size:15px}
+.h-feat .pic{display:flex;align-items:center;justify-content:center;padding:26px 14px 18px}
+.h-feat .pic .h-logo{width:132px;height:132px;border-radius:30px;box-shadow:0 10px 28px rgba(0,0,0,.45),0 0 0 3px rgba(255,255,255,.12)}
+.h-logo{display:block;image-rendering:pixelated;border-radius:inherit;object-fit:cover}
+.h-feat .txt .grid2{margin-top:6px}
+.h-feat .txt .grid2 .h-primary,.h-feat .txt .grid2 .h-second{font-size:14px;padding:13px 8px}
 .h-feat .txt{background:var(--panel);padding:14px;display:flex;flex-direction:column;gap:6px}
 .h-badge{position:absolute;top:10px;left:10px;background:var(--reward);color:#2a1700;font-size:11px;font-weight:700;border-radius:8px;padding:3px 8px}
 .h-tags{display:flex;flex-wrap:wrap;gap:6px}
 .h-tag{font-size:11px;color:var(--mute);background:var(--panel-2);border-radius:8px;padding:3px 8px}
 .h-game{display:flex;gap:12px;align-items:center;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;width:100%}
-.h-game .ic{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--c1),var(--c2));display:flex;align-items:center;justify-content:center;padding:8px;flex:none}
-.h-game .ic svg{width:100%;height:100%}
+.h-game .ic{width:64px;height:64px;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,var(--c1),var(--c2));display:flex;align-items:center;justify-content:center;flex:none}
+.h-game .ic svg{padding:8px}
+.h-game .ic svg,.h-game .ic img{width:100%;height:100%}
 .h-game .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .h-game .t b{font-size:15px}
 .h-game .t span{font-size:12px;color:var(--mute)}
@@ -58,6 +63,7 @@
 .h-second{background:var(--panel-2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px;font-weight:500;font-size:14px;width:100%}
 .h-banner{border-radius:20px;overflow:hidden;background:linear-gradient(135deg,var(--c1),var(--c2));padding:18px;display:flex;justify-content:center}
 .h-banner svg{height:120px;width:auto}
+.h-banner .h-logo{width:140px;height:140px;border-radius:32px;box-shadow:0 10px 28px rgba(0,0,0,.45),0 0 0 3px rgba(255,255,255,.12)}
 .h-back{align-self:flex-start;background:none;border:0;color:var(--mute);font-size:14px;padding:4px 0}
 .h-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .h-stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:3px}
@@ -90,9 +96,19 @@
 /* launch splash */
 #hlaunch{position:fixed;inset:0;background:var(--bg);z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;animation:h-fade .15s ease}
 #hlaunch[hidden]{display:none}
-#hlaunch svg{width:96px;height:96px}
+#hlaunch svg,#hlaunch img{width:96px;height:96px;border-radius:22px}
 #hlaunch .bar{width:140px;height:6px;border-radius:4px;overflow:hidden;background:var(--panel)}
 #hlaunch .bar i{display:block;height:100%;width:0;background:var(--accent);animation:h-load .6s ease forwards}
 @keyframes h-load{to{width:100%}}
 @keyframes h-fade{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.h-logo{display:block;width:100%;height:100%;object-fit:contain;border-radius:22%;-webkit-user-drag:none}
+.h-feat .pic{height:auto;padding:26px 14px 20px}
+.h-feat .pic .h-logo{width:132px;height:132px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.h-name{font-size:20px;font-weight:700}
+.h-playpill{align-self:flex-start;background:var(--accent);color:#14200a;font-weight:700;font-size:13px;border-radius:999px;padding:7px 16px;margin-top:4px}
+.h-game .ic{background:none;padding:0}
+.h-banner .h-logo{width:120px;height:120px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.h-banner{padding:22px}
+#hlaunch .h-logo{border-radius:22%}

@@ -18,6 +18,17 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify({ guest, muted,
 save();
 
 const tgApp = () => window.Telegram && window.Telegram.WebApp;
+// Keep content clear of Telegram's own top buttons (Close, menu) and the phone's status bar, including fullscreen mode.
+(function safeArea() {
+  const t = window.Telegram && window.Telegram.WebApp, root = document.documentElement;
+  const set = () => {
+    let top = 0;
+    if (t) { top = ((t.safeAreaInset || {}).top || 0) + ((t.contentSafeAreaInset || {}).top || 0); if (t.isFullscreen) top = Math.max(top, 108); }
+    root.style.setProperty('--pad-top', top ? top + 'px' : 'env(safe-area-inset-top, 0px)');
+  };
+  set(); setTimeout(set, 300); setTimeout(set, 1200);
+  if (t && t.onEvent) ['safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged', 'viewportChanged'].forEach(e => { try { t.onEvent(e, set); } catch (x) {} });
+})();
 const inTg = () => !!(tgApp() && tgApp().initData);
 function tgName() { const u = tgApp() && tgApp().initDataUnsafe && tgApp().initDataUnsafe.user; return u ? (u.username ? '@' + u.username : (u.first_name || 'Player')) : ''; }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
